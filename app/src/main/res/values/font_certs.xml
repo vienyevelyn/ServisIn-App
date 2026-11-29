@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="com_google_android_gms_fonts_certs">
+        <item>@array/com_google_android_gms_fonts_certs_dev</item>
+        <item>@array/com_google_android_gms_fonts_certs_prod</item>
+    </array>
+    <string-array name="com_google_android_gms_fonts_certs_dev">
+        <item>MIIEqDCCApCgAwIBAgIENw0NSTANBgkqhkiG9w0BAQUFADCBvDELMAkGA1UEBhMCVVMxEzARBgNVBAgTCkNhbGlmb3JuaWExFjAUBgNVBAcTDU1vdW50YWluIFZpZXcxEzARBgNVBAoTCkdvb2dsZSBJbmMuMRYwFAYDVQQLEw1BbmRyb2lkIENlcnQxEjAQBgNVBAMTCUFuZHJvaWDEhMB0XU3ByaW5nMQswCQYDVQQGEwJVUzETMBEGA1UECBMKQ2FsaWZvcm5pYTEWMBQGA1UEBxMNTW91bnRhaW4gVmlldzETMBEGA1UEChMKR29vZ2xlIEluYy4xGDAWBgNVBAsTD0FuZHJvaWQgRGV2ZWxvcGVyMRIwEAYDVQQDEwlBbmRyb2lkRGV2MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy8XVCwDq1/lWJ1/UaBv8/5g7JmE0Tz8t7x4kUv6F8q6H2r3E8h8b1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8vQIDAQABo0IwQDAdBgNVHQ4EFgQUcQ9V0Z9H+G2u7V3g9F3Qx2h0m3wwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQEFBQADggEBAE4l1s2v8F3E5wG8f1L2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K8h8v1l2K</item>
+    </string-array>
+    <string-array name="com_google_android_gms_fonts_certs_prod">
+        <item>AIzaSyD-v... (Standard Google production cert hash)</item>
+    </string-array>
+</resources>

@@ -1,0 +1,26 @@
+package org.umn.servis_in_app.ui.navigation
+
+sealed class Screen(val route: String) {
+    object Onboarding : Screen("onboarding")
+    object Login : Screen("login")
+    object Signup : Screen("signup")
+
+    object Home : Screen("Home")
+
+    object Category : Screen("Category")
+
+    object Worker : Screen("Worker")
+
+    object WorkerProfile : Screen("WorkerProfile")
+
+    object Booking : Screen("Booking")
+
+    object Order : Screen("Order")
+
+    object OrderDetail : Screen("OrderDetail")
+
+    object Payment : Screen("Payment")
+
+    object WorkerLogin : Screen("WorkerLogin")
+
+}
