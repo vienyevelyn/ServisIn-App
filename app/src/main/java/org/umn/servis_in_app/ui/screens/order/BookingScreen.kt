@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.MaterialTheme
@@ -108,7 +109,7 @@ fun BookingScreen(
                         contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
-                            text = "Select Date",
+                            text = selectedDate,
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)
                             )
@@ -124,7 +125,8 @@ fun BookingScreen(
                                         showDatePicker = false
                                     }
                                 ) { Text("Confirm") }
-                            }
+                            },
+                            shape = RoundedCornerShape(16.dp)
                         ) {
                             DatePicker(
                                 state = datePickerState,
@@ -133,8 +135,20 @@ fun BookingScreen(
                         }
                     }
 
-                    // TIME
                     Spacer(modifier = Modifier.height(14.dp))
+                    // DURATION
+                    Text(
+                        "Duration",
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+
+
+                    // TIME
+
 
                     Text(
                         text = "Time",
