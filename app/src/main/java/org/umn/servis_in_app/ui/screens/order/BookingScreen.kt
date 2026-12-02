@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.umn.servis_in_app.ui.components.AppButton
+import org.umn.servis_in_app.ui.components.BookingTimeBadge
 import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.splashGradientBrush
@@ -137,6 +139,19 @@ fun BookingScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
                     // DURATION
+
+                    // temporary
+                    val timeAvailable = listOf(
+                        "08:00",
+                        "09:00",
+                        "10:00",
+                        "11:00",
+                        "12:00",
+                        "13:00",
+                        "14:00",
+                        "15:00"
+                    )
+
                     Text(
                         "Duration",
                         style = MaterialTheme.typography.headlineSmall.copy(
@@ -145,10 +160,18 @@ fun BookingScreen(
                         ),
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        timeAvailable.forEach { time ->
+                            BookingTimeBadge(text = time)
+                        }
+                    }
 
-
+                    Spacer(modifier = Modifier.height(14.dp))
                     // TIME
-
 
                     Text(
                         text = "Time",
