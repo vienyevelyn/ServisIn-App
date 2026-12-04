@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -139,17 +140,14 @@ fun BookingScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
                     // DURATION
-
-                    // temporary
-                    val timeAvailable = listOf(
-                        "08:00",
-                        "09:00",
-                        "10:00",
-                        "11:00",
-                        "12:00",
-                        "13:00",
-                        "14:00",
-                        "15:00"
+                    var selectedDuration by remember {
+                        mutableStateOf<String?>(null)
+                    }
+                    val duration = listOf(
+                        "1 Hour",
+                        "2 Hour",
+                        "3 Hour",
+                        "4 Hour",
                     )
 
                     Text(
@@ -165,71 +163,63 @@ fun BookingScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        timeAvailable.forEach { time ->
-                            BookingTimeBadge(text = time)
+                        duration.forEach { time ->
+                            BookingTimeBadge(
+                                text = time,
+                                modifier = Modifier.weight(1f),
+                                isSelected = selectedDuration == time,
+                                onClick = {
+                                    selectedDuration = time
+                                }
+                            )
                         }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
-                    // TIME
+
+                    // START TIME
+                    // temporary
+                    var selectedStartTime by remember {
+                        mutableStateOf<String?>(null)
+                    }
+                    val timeAvailable = listOf(
+                        "08:00",
+                        "09:00",
+                        "10:00",
+                        "11:00",
+                        "12:00",
+                        "13:00",
+                        "14:00",
+                        "15:00"
+                    )
 
                     Text(
-                        text = "Time",
+                        "Start Time",
                         style = MaterialTheme.typography.headlineSmall.copy(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         ),
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
-
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // START TIME
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                                    MaterialTheme.shapes.small
-                                )
-                                .padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            Text(
-                                text = "Start Time",
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)
-                                )
-                            )
-                        }
-
-                        // END TIME
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                                    MaterialTheme.shapes.small
-                                )
-                                .padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            Text(
-                                text = "End Time",
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)
-                                )
+                        timeAvailable.forEach { time ->
+                            BookingTimeBadge(
+                                text = time,
+                                modifier = Modifier.weight(1f),
+                                isSelected = selectedStartTime == time,
+                                onClick = {
+                                    selectedStartTime = time
+                                }
                             )
                         }
                     }
 
-                    // ADDRESS
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    // ADDRESS
                     Text(
                         text = "Address",
                         style = MaterialTheme.typography.headlineSmall.copy(
@@ -291,6 +281,10 @@ fun BookingScreen(
                     // NOTES
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    var writtenNotes by remember {
+                        mutableStateOf("")
+                    }
+
                     Text(
                         text = "Notes",
                         style = MaterialTheme.typography.headlineSmall.copy(
@@ -301,8 +295,8 @@ fun BookingScreen(
                     )
 
                     OutlinedTextField(
-                        value = "",
-                        onValueChange = {},
+                        value = writtenNotes,
+                        onValueChange = { writtenNotes = it },
                         placeholder = {
                             Text(
                                 text = "Add notes",
@@ -317,14 +311,16 @@ fun BookingScreen(
                         textStyle = MaterialTheme.typography.headlineSmall,
                         colors = OutlinedTextFieldDefaults.colors(
                             unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+
+                            unfocusedTextColor = MaterialTheme.colorScheme.secondary,
+                            focusedTextColor = MaterialTheme.colorScheme.secondary
                         )
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
-
 
             AppButton(
                 text = "Pesan Sekarang",

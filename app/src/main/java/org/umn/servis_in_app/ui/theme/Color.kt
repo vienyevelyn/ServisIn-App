@@ -27,4 +27,5 @@ val mainGradientBrush = Brush.verticalGradient(
 
 val darkBlack = Color(0xFF667367)
 val lightWhite = Color(0xFFF3F8F3)
+//val darkerWhite = Color(0xFFb5d3b5)
 val transparant = Color.Transparent

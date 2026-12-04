@@ -19,8 +19,8 @@ private val ServisinColorScheme = lightColorScheme(
     background = transparant,
     onBackground = darkBlack,
     surface = lightWhite,
-    onSurface = darkBlack,
-
+//    surfaceDim = darkerWhite,
+    onSurface = darkBlack
 )
 
 @Composable
