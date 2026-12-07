@@ -2,8 +2,10 @@ package org.umn.servis_in_app.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import org.umn.servis_in_app.ui.screens.Worker.WorkerProfileScreen
 import org.umn.servis_in_app.ui.screens.Worker.WorkerScreen
 import org.umn.servis_in_app.ui.screens.splash.OnboardingScreen
@@ -85,12 +87,18 @@ fun AppNavGraph(navController: NavHostController) {
 
         composable(route = Screen.Worker.route){
             WorkerScreen(
-                onWorkerClick = {
-                    navController.navigate(Screen.WorkerProfile.route)
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onWorkerClick = { workerId ->
+                    navController.navigate(Screen.WorkerProfile.createRoute(workerId))
                 }
             )
         }
-        composable(route = Screen.WorkerProfile.route) {
+        composable(
+            route = Screen.WorkerProfile.route,
+            arguments = listOf(navArgument("workerId") { type = NavType.StringType })
+        ) {
             WorkerProfileScreen(
                 onBackClick = {
                     navController.popBackStack()
