@@ -2,6 +2,7 @@ package org.umn.servis_in_app.ui.screens.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +19,20 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,17 +41,51 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.umn.servis_in_app.data.model.MenuServiceItemDataSource.MenuServiceItem
-import org.umn.servis_in_app.data.model.PromoVoucherDataSource.promoVoucherItem
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.umn.servis_in_app.data.model.MenuServiceItemData
+import org.umn.servis_in_app.data.model.PromoVoucherData
+import org.umn.servis_in_app.ui.components.MenuBar
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.mainGradientBrush
-import androidx.compose.foundation.lazy.items
-import org.umn.servis_in_app.ui.components.MenuBar
+
+private val SignOutRed = Color(0xFFD32F2F)
+
+@Composable
+fun HomeRoute(
+    viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory()),
+    onNavigateToCategory: () -> Unit = {},
+    onNavigateToCategoryRoute: (String) -> Unit = {},
+    onNavigateToLocation: () -> Unit = {},
+    onNavigateToOrder: () -> Unit = {},
+    onNavigateToLogin: () -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadHomeData()
+    }
+
+    HomeScreen(
+        uiState = uiState,
+        onNavigateToCategory = onNavigateToCategory,
+        onCategoryClick = { category -> onNavigateToCategoryRoute(category.route) },
+        onVoucherClick = viewModel::onVoucherSelected,
+        onNavigateToOrder = onNavigateToOrder,
+        onSignOutClick = {
+            viewModel.signOut(onSuccess = onNavigateToLogin)
+        }
+    )
+}
 
 @Composable
 fun HomeScreen(
+    uiState: HomeUiState = HomeUiState(),
     onNavigateToCategory: () -> Unit = {},
-    onNavigateToOrder: () -> Unit = {}
+    onCategoryClick: (MenuServiceItemData) -> Unit = {},
+    onLocationClick: () -> Unit = {},
+    onVoucherClick: (PromoVoucherData) -> Unit = {},
+    onNavigateToOrder: () -> Unit = {},
+    onSignOutClick: () -> Unit = {}
 ) {
     Box(
         modifier = Modifier
@@ -58,12 +100,15 @@ fun HomeScreen(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                    modifier = Modifier.height(50.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                        .clickable(onClick = onLocationClick)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -78,18 +123,38 @@ fun HomeScreen(
                         )
                         Column {
                             Text(
-                                text = "Hello, Lorem",
+                                text = "Hello, ${uiState.userName}",
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             )
                             Text(
-                                text = "Masukkan Alamat Anda",
+                                text = uiState.locationName,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     color = MaterialTheme.colorScheme.secondary
                                 )
                             )
                         }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    IconButton(
+                        onClick = onSignOutClick,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = "Keluar",
+                            tint = SignOutRed,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
             }
@@ -136,11 +201,12 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .height(236.dp)
             ) {
-                items(MenuServiceItem) { category ->
+                items(uiState.categories) { category ->
                     Surface(
                         modifier = Modifier
                             .width(220.dp)
-                            .height(221.dp),
+                            .height(221.dp)
+                            .clickable { onCategoryClick(category) },
                         shape = MaterialTheme.shapes.small,
                         color = Color(0xFFE2E6E3)
                     ) {
@@ -174,17 +240,18 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                items(promoVoucherItem) { promoVoucher ->
+                items(uiState.promoVouchers) { promoVoucher ->
                     Surface(
                         modifier = Modifier
                             .width(260.dp)
-                            .height(130.dp),
+                            .height(130.dp)
+                            .clickable { onVoucherClick(promoVoucher) },
                         shape = MaterialTheme.shapes.small,
                         color = Color(0xFFE2E6E3)
                     ) {
                         Image(
                             painter = painterResource(id = promoVoucher.imageRes),
-                            contentDescription = "Promo Voucher",
+                            contentDescription = promoVoucher.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )

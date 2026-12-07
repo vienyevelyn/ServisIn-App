@@ -8,56 +8,109 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import org.umn.servis_in_app.data.repository.AuthRepository
 
-class SignupViewModel : ViewModel() {
-    private val repository = AuthRepository()
+class SignupViewModel(
+    private val authRepository: AuthRepository = AuthRepository(),
+    private val role: String = "user"
+) : ViewModel() {
 
     var username by mutableStateOf("")
         private set
+
     var email by mutableStateOf("")
         private set
+
     var phone by mutableStateOf("")
         private set
+
     var password by mutableStateOf("")
         private set
+
     var confirmPassword by mutableStateOf("")
         private set
 
     var isLoading by mutableStateOf(false)
         private set
+
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
-    fun onUsernameChanged(v: String) { username = v }
-    fun onEmailChanged(v: String) { email = v }
-    fun onPhoneChanged(v: String) { phone = v }
-    fun onPasswordChanged(v: String) { password = v }
-    fun onConfirmPasswordChanged(v: String) { confirmPassword = v }
+    fun onUsernameChanged(value: String) {
+        username = value
+        if (errorMessage != null) errorMessage = null
+    }
+
+    fun onEmailChanged(value: String) {
+        email = value
+        if (errorMessage != null) errorMessage = null
+    }
+
+    fun onPhoneChanged(value: String) {
+        phone = value
+        if (errorMessage != null) errorMessage = null
+    }
+
+    fun onPasswordChanged(value: String) {
+        password = value
+        if (errorMessage != null) errorMessage = null
+    }
+
+    fun onConfirmPasswordChanged(value: String) {
+        confirmPassword = value
+        if (errorMessage != null) errorMessage = null
+    }
 
     fun signup(onSuccess: () -> Unit) {
-        if (username.isBlank() || email.isBlank() || phone.isBlank() || password.isBlank()) {
-            errorMessage = "Semua kolom wajib diisi"
-            return
+        val trimmedName = username.trim()
+        val trimmedEmail = email.trim()
+        val trimmedPhone = phone.trim()
+
+        when {
+            trimmedName.isBlank() ||
+                    trimmedEmail.isBlank() ||
+                    trimmedPhone.isBlank() ||
+                    password.isBlank() ||
+                    confirmPassword.isBlank() -> {
+                errorMessage = "Semua field wajib diisi."
+                return
+            }
+            !android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() -> {
+                errorMessage = "Format email tidak valid."
+                return
+            }
+            trimmedPhone.length < 8 -> {
+                errorMessage = "Nomor HP tidak valid."
+                return
+            }
+            password.length < 6 -> {
+                errorMessage = "Password minimal 6 karakter."
+                return
+            }
+            password != confirmPassword -> {
+                errorMessage = "Password dan konfirmasi password tidak sama."
+                return
+            }
         }
-        if (password.length < 6) {
-            errorMessage = "Password minimal 6 karakter"
-            return
-        }
-        if (password != confirmPassword) {
-            errorMessage = "Password dan Konfirmasi Password tidak cocok"
-            return
-        }
+        if (isLoading) return
 
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
-            try {
-                repository.signUp(email.trim(), password, username.trim(), phone.trim())
-                isLoading = false
-                onSuccess()
-            } catch (e: Exception) {
-                isLoading = false
-                errorMessage = e.localizedMessage ?: "Terjadi kesalahan saat pendaftaran"
-            }
+
+            authRepository.signUp(
+                email = trimmedEmail,
+                password = password,
+                name = trimmedName,
+                phone = trimmedPhone,
+                role = role
+            )
+                .onSuccess {
+                    isLoading = false
+                    onSuccess()
+                }
+                .onFailure { throwable ->
+                    isLoading = false
+                    errorMessage = AuthErrorMapper.toSignupMessage(throwable)
+                }
         }
     }
 }

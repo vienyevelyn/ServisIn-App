@@ -12,12 +12,13 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.ListAlt
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,13 +47,17 @@ fun MenuBar(
     var selectedTab by remember(initialSelectedTab) { mutableIntStateOf(initialSelectedTab) }
 
     Surface(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier
+            .padding(24.dp)
+            .fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 8.dp
     ) {
         Row(
-            modifier = Modifier.padding(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -63,7 +68,8 @@ fun MenuBar(
                 onClick = {
                     selectedTab = 0
                     onHomeClick()
-                }
+                },
+                modifier = Modifier.weight(1f)
             )
 
             MenuBarItem(
@@ -73,17 +79,8 @@ fun MenuBar(
                 onClick = {
                     selectedTab = 1
                     onOrderClick()
-                }
-            )
-
-            MenuBarItem(
-                icon = Icons.Outlined.Person,
-                contentDescription = "Profile",
-                selected = selectedTab == 2,
-                onClick = {
-                    selectedTab = 2
-                    onOrderClick()
-                }
+                },
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -125,7 +122,7 @@ private fun MenuBarItem(
 
     Box(
         modifier = modifier
-            .size(56.dp)
+            .height(56.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
