@@ -25,7 +25,8 @@ import androidx.compose.ui.unit.dp
 fun TitlePage(
     title: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = { Spacer(modifier = Modifier.size(40.dp)) }
 ) {
     Row(
         modifier = modifier
@@ -59,7 +60,6 @@ fun TitlePage(
             modifier = Modifier.weight(1f)
         )
 
-        Spacer(modifier = Modifier.size(40.dp))
-
+        trailing()
     }
 }
