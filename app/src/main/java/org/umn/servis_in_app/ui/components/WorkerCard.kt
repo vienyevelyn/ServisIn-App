@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -36,20 +35,10 @@ import androidx.compose.ui.unit.sp
 import org.umn.servis_in_app.data.model.Worker
 import org.umn.servis_in_app.data.model.WorkerDataSource
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
+import org.umn.servis_in_app.ui.theme.starGold
 import kotlin.math.roundToInt
 
-private val StarGold = Color(0xFFFFB400)
-private val NameColor = Color(0xFF1E2A22)
-
-/**
- * One row of the "Our People" list: photo, name, stars + rating number, and a Book Now button.
- *
- * Stateless: it only displays a [Worker] and reports taps, so it can be previewed
- * and reused anywhere (search results, favourites, ...).
- *
- * @param photo slot for the picture. The default is a placeholder; the screen passes
- * an Image (sample drawable now, Coil AsyncImage with worker.photoUrl later).
- */
+// Satu baris pekerja di list Our People
 @Composable
 fun WorkerCard(
     worker: Worker,
@@ -65,7 +54,6 @@ fun WorkerCard(
         color = MaterialTheme.colorScheme.surface
     ) {
         Row(modifier = Modifier.heightIn(min = 96.dp).height(IntrinsicSize.Min)) {
-            // matchParentSize does not affect the card height, so the text decides it
             Box(modifier = Modifier.width(96.dp).fillMaxHeight()) {
                 photo(Modifier.matchParentSize())
             }
@@ -79,7 +67,7 @@ fun WorkerCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = worker.name,
-                        style = MaterialTheme.typography.headlineSmall.copy(color = NameColor),
+                        style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -112,7 +100,7 @@ fun WorkerCard(
     }
 }
 
-/** Shown when a worker has no photo (or while the real one is loading). */
+// Foto pengganti kalau pekerja belum punya foto
 @Composable
 fun WorkerPhotoPlaceholder(modifier: Modifier = Modifier) {
     Box(
@@ -130,19 +118,18 @@ fun WorkerPhotoPlaceholder(modifier: Modifier = Modifier) {
 
 @Composable
 private fun RatingRow(rating: Double) {
-    // Rounded to whole stars; half stars can be added later if you want them
     val filled = rating.roundToInt().coerceIn(0, 5)
     Row(verticalAlignment = Alignment.CenterVertically) {
         repeat(5) { index ->
             Icon(
                 imageVector = if (index < filled) Icons.Filled.Star else Icons.Filled.StarBorder,
                 contentDescription = null,
-                tint = StarGold,
+                tint = starGold,
                 modifier = Modifier.size(14.dp)
             )
         }
         Spacer(modifier = Modifier.width(6.dp))
-        Text(text = "%.1f".format(rating), style = smallTextStyle().copy(color = NameColor))
+        Text(text = "%.1f".format(rating), style = smallTextStyle())
     }
 }
 
@@ -162,7 +149,6 @@ private fun WorkerCardPreview() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             WorkerCard(worker = WorkerDataSource.sampleWorkers[0], onBookClick = {})
-            // No photo: checks the placeholder
             WorkerCard(
                 worker = WorkerDataSource.sampleWorkers[1].copy(photoRes = null),
                 onBookClick = {}
