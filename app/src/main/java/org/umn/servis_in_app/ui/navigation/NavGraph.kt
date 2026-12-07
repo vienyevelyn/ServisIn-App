@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import org.umn.kiara0866week09_a.ui.screens.CameraScreen
 import org.umn.servis_in_app.ui.screens.Worker.WorkerProfileScreen
 import org.umn.servis_in_app.ui.screens.Worker.WorkerScreen
 import org.umn.servis_in_app.ui.screens.splash.OnboardingScreen
@@ -104,6 +105,7 @@ fun AppNavGraph(navController: NavHostController) {
 
         composable(route = Screen.Booking.route) {
             BookingScreen (
+                navController = navController,
                 onBackClick = {
                     navController.popBackStack()
                 },
@@ -158,6 +160,21 @@ fun AppNavGraph(navController: NavHostController) {
                 },
                 onLoginSuccess = {
                     navController.navigate(Screen.Home.route)
+                }
+            )
+        }
+
+        composable(route = Screen.Camera.route) {
+            CameraScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onPhotoCaptured = { photoUri ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("captured_photo", photoUri)
+
+                    navController.popBackStack()
                 }
             )
         }

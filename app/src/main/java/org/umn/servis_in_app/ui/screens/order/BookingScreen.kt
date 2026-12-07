@@ -1,5 +1,11 @@
 package org.umn.servis_in_app.ui.screens.order
 
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +20,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.MaterialTheme
@@ -28,26 +33,122 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.umn.servis_in_app.ui.components.AppButton
 import org.umn.servis_in_app.ui.components.BookingTimeBadge
 import org.umn.servis_in_app.ui.components.TitlePage
-import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
+import org.umn.servis_in_app.ui.navigation.Screen
 import org.umn.servis_in_app.ui.theme.splashGradientBrush
+import android.Manifest
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun BookingScreen(
+    navController: NavHostController,
     onBackClick: () -> Unit = {},
     onOrderClick: () -> Unit = {}
 ) {
+    // retrieve photo uri
+    val currentEntry by navController.currentBackStackEntryAsState()
+
+    val capturedPhotoUri by currentEntry
+        ?.savedStateHandle
+        ?.getStateFlow<Uri?>("captured_photo", null)
+        ?.collectAsState(initial = null)
+        ?: remember { mutableStateOf<Uri?>(null) }
+
+    val context = LocalContext.current
+
+    val photoBitmap by produceState<Bitmap?> (
+        initialValue = null,
+        key1 = capturedPhotoUri
+    ) {
+        value = withContext(Dispatchers.IO) {
+            capturedPhotoUri?.let { uri ->
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    BitmapFactory.decodeStream(inputStream)
+                }
+            }
+        }
+    }
+
+    var showCameraPermissionDialog by remember {
+        mutableStateOf(false)
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            navController.navigate(Screen.Camera.route)
+        }
+    }
+
+    // pop up permission
+        if (showCameraPermissionDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showCameraPermissionDialog = false
+                },
+                shape= RoundedCornerShape(20.dp),
+                title = {
+                    Text(
+                        "Camera Permission",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center
+                        )
+                    )
+                },
+                text = {
+                    Text(
+                        "Servisin needs access to your camera so you can take a photo for your booking.",
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center
+                        )
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showCameraPermissionDialog = false
+                            permissionLauncher.launch(
+                                Manifest.permission.CAMERA
+                            )
+                        },
+                        modifier = Modifier
+                    ) {
+                        Text("Continue")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showCameraPermissionDialog = false
+                        }
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -267,15 +368,37 @@ fun BookingScreen(
                             .background(
                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
                                 MaterialTheme.shapes.small
-                            ),
+                            )
+                            .clickable {
+                                val permissionGranted =
+                                    ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.CAMERA
+                                    ) == PackageManager.PERMISSION_GRANTED
+
+                                if (permissionGranted) {
+                                    navController.navigate(Screen.Camera.route)
+                                } else {
+                                    showCameraPermissionDialog = true
+                                }
+                            },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "Add Photo",
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
+                        if (photoBitmap != null) {
+                            Text(
+                                text = capturedPhotoUri?.lastPathSegment ?: "Photo selected",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.secondary
                             )
-                        )
+                        }
+                        else {
+                            Text(
+                                text = "Add Photo",
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
+                                )
+                            )
+                        }
                     }
 
                     // NOTES
@@ -327,13 +450,5 @@ fun BookingScreen(
                 onClick = onOrderClick
             )
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun BookingScreenPreview() {
-    Servis_In_AppTheme {
-        BookingScreen()
     }
 }

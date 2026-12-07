@@ -23,4 +23,6 @@ sealed class Screen(val route: String) {
 
     object WorkerLogin : Screen("WorkerLogin")
 
+    object Camera : Screen("CameraScreen")
+
 }

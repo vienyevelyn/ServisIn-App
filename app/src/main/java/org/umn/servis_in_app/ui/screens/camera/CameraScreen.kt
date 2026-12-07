@@ -1,31 +1,29 @@
 
 package org.umn.kiara0866week09_a.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,30 +39,23 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.exifinterface.media.ExifInterface
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.exifinterface.media.ExifInterface
 import org.umn.servis_in_app.ui.screens.camera.CameraPreview
 import java.io.File
 import java.util.concurrent.Executors
 
 @Composable
-fun CameraScreen() {
+fun CameraScreen(
+    onBackClick: () -> Unit,
+    onPhotoCaptured: (Uri) -> Unit
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var hasCameraPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.CAMERA
-            ) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-
-    var permissionMessage by remember { mutableStateOf("") }
     var photoBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var photoUri by remember { mutableStateOf<Uri?>(null) }
     var status by remember { mutableStateOf("Camera not started.") }
     var capturing by remember { mutableStateOf(false) }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
@@ -79,17 +70,6 @@ fun CameraScreen() {
         }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasCameraPermission = granted
-        permissionMessage = if (granted) {
-            ""
-        } else {
-            "Camera permission denied. Please grant camera permission."
-        }
-    }
-
     val displayedBitmap = photoBitmap
 
     if (displayedBitmap != null) {
@@ -98,210 +78,274 @@ fun CameraScreen() {
                 .fillMaxSize()
                 .background(Color.Black)
         ) {
-            Image(
-                bitmap = displayedBitmap.asImageBitmap(),
-                contentDescription = "Captured Photo",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
-            )
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(16.dp)
-                    .size(48.dp)
-                    .background(
-                        color = Color(0xFF90B4FF),
-                        shape = CircleShape
-                    )
-                    .clickable {
-                        photoBitmap = null
-                        status = "Camera ready to take a photo..."
-                    },
-                contentAlignment = Alignment.Center
+            Column(
+                modifier = Modifier.fillMaxSize()
             ) {
-                Text(
-                    "\u00D7",
-                    color = Color(0xFF173A70),
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Normal,
-                    lineHeight = 32.sp
-                )
+                // top black area: Retake button
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(0.6f)
+                ) {
+                    Text(
+                        text = "Retake",
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                            .padding(start = 20.dp, top = 12.dp)
+                            .clickable {
+                                photoBitmap = null
+                                photoUri = null
+                                status = "Camera ready to take a photo..."
+                            }
+                    )
+                }
+
+                // Captured photo
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(2.5f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        bitmap = displayedBitmap.asImageBitmap(),
+                        contentDescription = "Captured Photo",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+
+                // bottom area: Use Photo button
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Button(
+                        onClick = {
+                            photoUri?.let { uri ->
+                                onPhotoCaptured(uri)
+                            }
+                        },
+                        enabled = photoUri != null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 32.dp)
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                            .padding(vertical = 16.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = 24.dp,
+                            vertical = 16.dp
+                        )
+                    ) {
+                        Text(
+                            text = "Use Photo",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
         }
         return
     }
 
-    Column(
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(Color.Black)
     ) {
-        Text(
-            "Camera and Photo",
-            style = MaterialTheme.typography.headlineSmall
-        )
 
-        if (!hasCameraPermission) {
-            Text(
-                permissionMessage.ifBlank {
-                    "Camera permission is required."
-                }
-            )
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
 
+            // top black part: Back button
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = MaterialTheme.shapes.medium
-                    )
-                    .clickable {
-                        permissionLauncher.launch(
-                            Manifest.permission.CAMERA
-                        )
-                    }
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
+                    .weight(0.6f)
             ) {
                 Text(
-                    "Allow Camera Access",
-                    color = MaterialTheme.colorScheme.onPrimary
+                    text = "Back",
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(start = 20.dp, top = 12.dp)
+                        .clickable {
+                            onBackClick()
+                        }
                 )
             }
 
-        } else {
-            CameraPreview(
-                lifecycleOwner = lifecycleOwner,
-                onImageCaptureReady = { capture ->
-                    imageCapture = capture
-                    status = "Camera ready to take a photo..."
-                },
-                onError = { message ->
-                    status = message
-                }
-            )
-            Text(status)
-
+            // Camera preview
             Box(
                 modifier = Modifier
-                    .size(76.dp)
-                    .background(
-                        color = if (capturing) {
-                            Color.Gray
-                        } else {
-                            Color(0xFFE0E0E0)
-                        },
-                        shape = CircleShape
-                    )
-                    .padding(6.dp)
-                    .background(Color.White, CircleShape)
-                    .padding(5.dp)
-                    .background(
-                        color = if (capturing) {
-                            Color.Gray
-                        } else {
-                            Color(0xFF424242)
-                        },
-                        shape = CircleShape
-                    )
-                    .clickable(enabled = !capturing) {
+                    .fillMaxWidth()
+                    .weight(2.5f),
+                contentAlignment = Alignment.Center
+            ) {
+                CameraPreview(
+                    lifecycleOwner = lifecycleOwner,
+                    onImageCaptureReady = { capture ->
+                        imageCapture = capture
+                        status = "Camera ready to take a photo..."
+                    },
+                    onError = { message ->
+                        status = message
+                    }
+                )
+            }
 
-                        val capture = imageCapture
+            // bottom black area: Status and capture button
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
 
-                        if (capture == null) {
-                            status = "Preparing camera..."
-                        } else {
-                            capturing = true
-                            status = "Capturing photo..."
+                // Camera status
+                Text(
+                    text = status,
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 12.dp)
+                )
 
-                            val photoFile = File(
-                                context.cacheDir,
-                                "kiara_${System.currentTimeMillis()}.jpg"
-                            )
+                // Capture button
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(bottom = 24.dp)
+                        .size(76.dp)
+                        .background(
+                            color = if (capturing) {
+                                Color.Gray
+                            } else {
+                                Color(0xFFE0E0E0)
+                            },
+                            shape = CircleShape
+                        )
+                        .padding(6.dp)
+                        .background(Color.White, CircleShape)
+                        .padding(5.dp)
+                        .background(
+                            color = if (capturing) {
+                                Color.Gray
+                            } else {
+                                Color(0xFF424242)
+                            },
+                            shape = CircleShape
+                        )
+                        .clickable(enabled = !capturing) {
 
-                            val outputOptions =
-                                ImageCapture.OutputFileOptions.Builder(
-                                    photoFile
-                                ).build()
+                            val capture = imageCapture
 
-                            capture.takePicture(
-                                outputOptions,
-                                cameraExecutor,
-                                object : ImageCapture.OnImageSavedCallback {
+                            if (capture == null) {
+                                status = "Preparing camera..."
+                            } else {
 
-                                    override fun onImageSaved(
-                                        outputFileResults:
-                                        ImageCapture.OutputFileResults
-                                    ) {
-                                        val bitmap =
-                                            decodePortraitBitmap(photoFile)
+                                capturing = true
+                                status = "Capturing photo..."
 
-                                        Handler(Looper.getMainLooper()).post {
-                                            capturing = false
+                                val photoFile = File(
+                                    context.cacheDir,
+                                    "kiara_${System.currentTimeMillis()}.jpg"
+                                )
 
-                                            if (bitmap != null) {
-                                                photoBitmap = bitmap
+                                val outputOptions =
+                                    ImageCapture.OutputFileOptions.Builder(
+                                        photoFile
+                                    ).build()
+
+                                capture.takePicture(
+                                    outputOptions,
+                                    cameraExecutor,
+                                    object : ImageCapture.OnImageSavedCallback {
+
+                                        override fun onImageSaved(
+                                            outputFileResults: ImageCapture.OutputFileResults
+                                        ) {
+                                            val bitmap: Bitmap? =
+                                                decodePortraitBitmap(photoFile)
+
+                                            Handler(Looper.getMainLooper()).post {
+
+                                                capturing = false
+
+                                                if (bitmap != null) {
+                                                    photoBitmap = bitmap
+                                                    photoUri = Uri.fromFile(photoFile)
+                                                    status = "Photo captured successfully..."
+                                                } else {
+                                                    status = "Failed to display photo..."
+                                                }
+                                            }
+                                        }
+
+                                        override fun onError(
+                                            exception: ImageCaptureException
+                                        ) {
+                                            Handler(Looper.getMainLooper()).post {
+                                                capturing = false
                                                 status =
-                                                    "Photo captured successfully..."
-                                            } else {
-                                                status =
-                                                    "Failed to display photo..."
+                                                    "Failed to capture photo: ${exception.message}"
                                             }
                                         }
                                     }
-
-                                    override fun onError(
-                                        exception: ImageCaptureException
-                                    ) {
-                                        Handler(Looper.getMainLooper()).post {
-                                            capturing = false
-                                            status =
-                                                "Failed to capture photo: ${exception.message}"
-                                        }
-                                    }
-                                }
-                            )
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
+                                )
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                }
             }
         }
     }
 }
 
 private fun decodePortraitBitmap(photoFile: File): Bitmap? {
+
     val originalBitmap =
         BitmapFactory.decodeFile(photoFile.absolutePath)
             ?: return null
+
     try {
+
         val exif = ExifInterface(photoFile.absolutePath)
+
         val orientation = exif.getAttributeInt(
             ExifInterface.TAG_ORIENTATION,
             ExifInterface.ORIENTATION_NORMAL
         )
+
         val matrix = Matrix()
 
         when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> {
+
+            ExifInterface.ORIENTATION_ROTATE_90 ->
                 matrix.postRotate(90f)
-            }
-            ExifInterface.ORIENTATION_ROTATE_180 -> {
+
+            ExifInterface.ORIENTATION_ROTATE_180 ->
                 matrix.postRotate(180f)
-            }
-            ExifInterface.ORIENTATION_ROTATE_270 -> {
+
+            ExifInterface.ORIENTATION_ROTATE_270 ->
                 matrix.postRotate(270f)
-            }
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> {
+
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL ->
                 matrix.postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
+
+            ExifInterface.ORIENTATION_FLIP_VERTICAL ->
                 matrix.postScale(1f, -1f)
-            }
+
             ExifInterface.ORIENTATION_TRANSPOSE -> {
                 matrix.setValues(
                     floatArrayOf(
@@ -311,6 +355,7 @@ private fun decodePortraitBitmap(photoFile: File): Bitmap? {
                     )
                 )
             }
+
             ExifInterface.ORIENTATION_TRANSVERSE -> {
                 matrix.setValues(
                     floatArrayOf(
@@ -321,6 +366,7 @@ private fun decodePortraitBitmap(photoFile: File): Bitmap? {
                 )
             }
         }
+
         var correctedBitmap = Bitmap.createBitmap(
             originalBitmap,
             0,
@@ -331,30 +377,38 @@ private fun decodePortraitBitmap(photoFile: File): Bitmap? {
             true
         )
 
+        // Ensure portrait orientation
         if (correctedBitmap.width > correctedBitmap.height) {
-            val potraitMatrix = Matrix().apply {
+
+            val portraitMatrix = Matrix().apply {
                 postRotate(90f)
             }
-            val potraitBitmap = Bitmap.createBitmap(
+
+            val portraitBitmap = Bitmap.createBitmap(
                 correctedBitmap,
                 0,
                 0,
                 correctedBitmap.width,
                 correctedBitmap.height,
-                potraitMatrix,
+                portraitMatrix,
                 true
             )
-            if (potraitBitmap !== originalBitmap) {
+
+            if (portraitBitmap !== correctedBitmap) {
                 correctedBitmap.recycle()
             }
-            correctedBitmap = potraitBitmap
+
+            correctedBitmap = portraitBitmap
         }
+
         if (correctedBitmap !== originalBitmap) {
             originalBitmap.recycle()
         }
+
         return correctedBitmap
-    }
-    catch (e: Exception) {
+
+    } catch (e: Exception) {
+
         originalBitmap.recycle()
         return null
     }
