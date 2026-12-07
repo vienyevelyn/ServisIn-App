@@ -42,7 +42,7 @@ private val StarGold = Color(0xFFFFB400)
 private val NameColor = Color(0xFF1E2A22)
 
 /**
- * One row of the "Our People" list: photo, name, stars + reviews, and a Book Now button.
+ * One row of the "Our People" list: photo, name, stars + rating number, and a Book Now button.
  *
  * Stateless: it only displays a [Worker] and reports taps, so it can be previewed
  * and reused anywhere (search results, favourites, ...).
@@ -106,7 +106,7 @@ fun WorkerCard(
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
-                RatingRow(rating = worker.rating, reviewCount = worker.reviewCount)
+                RatingRow(rating = worker.rating)
             }
         }
     }
@@ -129,7 +129,7 @@ fun WorkerPhotoPlaceholder(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun RatingRow(rating: Double, reviewCount: Int) {
+private fun RatingRow(rating: Double) {
     // Rounded to whole stars; half stars can be added later if you want them
     val filled = rating.roundToInt().coerceIn(0, 5)
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,13 +143,6 @@ private fun RatingRow(rating: Double, reviewCount: Int) {
         }
         Spacer(modifier = Modifier.width(6.dp))
         Text(text = "%.1f".format(rating), style = smallTextStyle().copy(color = NameColor))
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = "($reviewCount Ulasan)",
-            style = smallTextStyle(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
