@@ -99,6 +99,10 @@ fun BookingScreen(
         }
     }
 
+    var address by remember {
+        mutableStateOf("")
+    }
+
     // pop up permission
         if (showCameraPermissionDialog) {
             AlertDialog(
@@ -331,7 +335,9 @@ fun BookingScreen(
 
                     OutlinedTextField(
                         value = "",
-                        onValueChange = {},
+                        onValueChange = { newAddress ->
+                            address = newAddress
+                        },
                         placeholder = {
                             Text(
                                 text = "Enter your address",
