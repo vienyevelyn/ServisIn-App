@@ -124,8 +124,10 @@ fun AppNavGraph(navController: NavHostController) {
                 }
             )
         }
-
-        composable(route = Screen.WorkerProfile.route) {
+        composable(
+            route = Screen.WorkerProfile.route,
+            arguments = listOf(navArgument("workerId") { type = NavType.StringType })
+        ) {
             WorkerProfileScreen(
                 onBackClick = {
                     navController.popBackStack()

@@ -13,6 +13,8 @@ val splashGradientBrush = Brush.verticalGradient(
     endY = Float.POSITIVE_INFINITY
 )
 
+val starGold = Color(0xFFFFB400)
+
 val darkGreen = Color(0xFF157145)
 val lightGreen = Color(0xFF57A773)
 
