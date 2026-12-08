@@ -9,6 +9,6 @@ object MenuServiceItemDataSource {
         MenuServiceItemData(R.drawable.menu_electric, "Electrical", "electrical_route"),
         MenuServiceItemData(R.drawable.menu_plumber, "Plumbing", "plumbing_route"),
         MenuServiceItemData(R.drawable.menu_builder, "Renovation", "renovation_route"),
-        MenuServiceItemData(R.drawable.menu_electric, "Appliances", "appliances_route")
+        MenuServiceItemData(R.drawable.menu_home, "Appliances", "appliances_route")
     )
 }

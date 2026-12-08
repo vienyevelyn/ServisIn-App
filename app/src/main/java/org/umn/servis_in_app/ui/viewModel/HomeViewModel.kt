@@ -1,4 +1,4 @@
-package org.umn.servis_in_app.ui.screens.home
+package org.umn.servis_in_app.ui.viewModel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
