@@ -55,7 +55,17 @@ import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.navigation.Screen
 import org.umn.servis_in_app.ui.theme.splashGradientBrush
 import android.Manifest
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.umn.servis_in_app.data.model.UserLocation
+import org.umn.servis_in_app.ui.viewModel.BookingViewModel
 
 @Composable
 fun BookingScreen(
@@ -63,6 +73,16 @@ fun BookingScreen(
     onBackClick: () -> Unit = {},
     onOrderClick: () -> Unit = {}
 ) {
+    // GPS stuff
+    val bookingViewModel: BookingViewModel = viewModel()
+    val locations by bookingViewModel.locations.collectAsState()
+    val isLoading by bookingViewModel.isLoading.collectAsState()
+    val error by bookingViewModel.error.collectAsState()
+
+    LaunchedEffect(Unit) {
+        bookingViewModel.loadLocations()
+    }
+
     // retrieve photo uri
     val currentEntry by navController.currentBackStackEntryAsState()
 
@@ -97,10 +117,6 @@ fun BookingScreen(
         if (granted) {
             navController.navigate(Screen.Camera.route)
         }
-    }
-
-    var address by remember {
-        mutableStateOf("")
     }
 
     // pop up permission
@@ -325,6 +341,10 @@ fun BookingScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     // ADDRESS
+                    var address by remember { mutableStateOf("") }
+                    var expanded by remember { mutableStateOf(false) }
+                    var selectedLocation by remember { mutableStateOf<UserLocation?>(null) }
+
                     Text(
                         text = "Address",
                         style = MaterialTheme.typography.headlineSmall.copy(
@@ -333,27 +353,128 @@ fun BookingScreen(
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
 
-                    OutlinedTextField(
-                        value = "",
-                        onValueChange = { newAddress ->
-                            address = newAddress
-                        },
-                        placeholder = {
-                            Text(
-                                text = "Enter your address",
-                                style = MaterialTheme.typography.headlineSmall,
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    ExposedDropdownMenuBox(
+                        expanded = expanded,
+                        onExpandedChange = { expanded = it }
+                    ) {
+                        OutlinedTextField(
+                            value = address,
+                            onValueChange = { newAddress ->
+                                address = newAddress
+                                selectedLocation = null
+                                expanded = true
+                            },
+                            placeholder = {
+                                Text(
+                                    text = "Enter your address",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(
+                                    ExposedDropdownMenuAnchorType.PrimaryEditable,
+                                ),
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                            },
+                            shape = MaterialTheme.shapes.small,
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.headlineSmall.copy(
                                 color = MaterialTheme.colorScheme.secondary
+                            ),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                                focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
                             )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.small,
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.headlineSmall,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
                         )
-                    )
+
+                        ExposedDropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                            modifier = Modifier
+                                .heightIn(max = 200.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+                                )
+                        ) {
+                            when {
+                                isLoading -> {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "Loading saved locations...",
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        },
+                                        onClick = {},
+                                        enabled = false
+                                    )
+                                }
+                                error != null -> {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "Failed to load locations",
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        },
+                                        onClick = {},
+                                        enabled = false
+                                    )
+                                }
+
+                                locations.isEmpty() -> {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "No saved locations",
+                                                color = MaterialTheme.colorScheme.primary
+                                                )
+                                           },
+                                        onClick = {},
+                                        enabled = false
+                                    )
+                                }
+
+                                else -> {
+                                    locations
+                                        .filter {
+                                            it.name.contains(address, ignoreCase = true) ||
+                                                    it.address.contains(address, ignoreCase = true)
+                                        }
+                                        .forEach { location ->
+
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Column {
+                                                        Text(
+                                                            text = location.name,
+                                                            style = MaterialTheme.typography.titleMedium,
+                                                            color = MaterialTheme.colorScheme.primary,
+                                                        )
+
+                                                        Text(
+                                                            text = location.address,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.secondary
+                                                        )
+                                                    }
+                                                },
+                                                onClick = {
+                                                    selectedLocation = location
+                                                    address = location.address
+                                                    expanded = false
+                                                }
+                                            )
+                                        }
+                                }
+                            }
+                        }
+                    }
+
 
                     // PHOTO
                     Spacer(modifier = Modifier.height(14.dp))

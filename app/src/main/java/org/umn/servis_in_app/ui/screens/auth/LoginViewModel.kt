@@ -5,34 +5,60 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.umn.servis_in_app.data.repository.AuthRepository
 
-class LoginViewModel : ViewModel() {
+class LoginViewModel(
+    private val authRepository: AuthRepository = AuthRepository()
+) : ViewModel() {
+
     var identifier by mutableStateOf("")
         private set
+
     var password by mutableStateOf("")
         private set
 
     var isLoading by mutableStateOf(false)
         private set
+
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
-    fun onIdentifierChanged(v: String) { identifier = v }
-    fun onPasswordChanged(v: String) { password = v }
+    fun onIdentifierChanged(value: String) {
+        identifier = value
+        if (errorMessage != null) errorMessage = null
+    }
+
+    fun onPasswordChanged(value: String) {
+        password = value
+        if (errorMessage != null) errorMessage = null
+    }
 
     fun login(onSuccess: () -> Unit) {
-        if (identifier.isBlank() || password.isBlank()) {
-            errorMessage = "Email dan password tidak boleh kosong"
+        val trimmedEmail = identifier.trim()
+        if (trimmedEmail.isBlank() || password.isBlank()) {
+            errorMessage = "Email dan password wajib diisi."
             return
         }
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
+            errorMessage = "Format email tidak valid."
+            return
+        }
+        if (isLoading) return
 
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
-            isLoading = false
-            onSuccess()
+
+            authRepository.signIn(email = trimmedEmail, password = password)
+                .onSuccess {
+                    isLoading = false
+                    onSuccess()
+                }
+                .onFailure { throwable ->
+                    isLoading = false
+                    errorMessage = AuthErrorMapper.toLoginMessage(throwable)
+                }
         }
     }
 }

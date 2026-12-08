@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Home
@@ -26,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,8 +42,6 @@ fun LoginScreen(
     viewModel: LoginViewModel = viewModel(),
     onLoginSuccess: () -> Unit = {},
     onNavigateToRegister: () -> Unit = {},
-    onNavigatetoWorker: () -> Unit = {},
-
 ) {
     Box(
         modifier = Modifier
@@ -49,7 +49,7 @@ fun LoginScreen(
             .background(splashGradientBrush),
         contentAlignment = Alignment.TopStart
     ) {
-        Column (
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 100.dp),
@@ -84,7 +84,7 @@ fun LoginScreen(
                 .align(Alignment.BottomCenter),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface
-        ){
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -104,7 +104,14 @@ fun LoginScreen(
                     value = viewModel.identifier,
                     onValueChange = { viewModel.onIdentifierChanged(it) },
                     placeholder = { Text(text = "Masukkan Email terdaftar", style = typography.bodySmall) },
-                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Email,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        )
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     textStyle = typography.bodySmall,
                     shape = MaterialTheme.shapes.small,
                     singleLine = true,
@@ -116,8 +123,16 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = viewModel.password,
                     onValueChange = { viewModel.onPasswordChanged(it) },
-                    placeholder = { Text(text = "Password", style = MaterialTheme.typography.bodySmall) },
-                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) },
+                    placeholder = { Text(text = "Password", style = typography.bodySmall) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        )
+                    },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     textStyle = typography.bodySmall,
                     shape = MaterialTheme.shapes.small,
                     singleLine = true,
@@ -129,17 +144,16 @@ fun LoginScreen(
                     Text(
                         text = viewModel.errorMessage!!,
                         color = MaterialTheme.colorScheme.error,
-                        style = typography.bodySmall
+                        style = typography.bodySmall,
+                        textAlign = TextAlign.Center
                     )
                 }
 
                 Spacer(modifier = Modifier.height(30.dp))
 
-
                 AppButton(
                     text = if (viewModel.isLoading) "Memuat..." else "Login",
-                    onClick = { viewModel.login(onSuccess = onLoginSuccess) },
-
+                    onClick = { viewModel.login(onSuccess = onLoginSuccess) }
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -147,7 +161,7 @@ fun LoginScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
-                ){
+                ) {
                     Text(
                         text = "Belum punya akun?",
                         style = MaterialTheme.typography.bodyMedium.copy(
@@ -166,14 +180,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(15.dp))
 
-                TextButton(onClick = onNavigatetoWorker) {
-                    Text(
-                        text = "Pindah Ke Worker User",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    )
-                }
+
             }
         }
     }

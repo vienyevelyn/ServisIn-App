@@ -110,7 +110,13 @@ fun SignupScreen(
                     value = viewModel.username,
                     onValueChange = { viewModel.onUsernameChanged(it) },
                     placeholder = { Text(text = "Username", style = typography.bodySmall) },
-                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        )
+                    },
                     textStyle = typography.bodySmall,
                     shape = MaterialTheme.shapes.small,
                     singleLine = true,
@@ -124,7 +130,13 @@ fun SignupScreen(
                     value = viewModel.email,
                     onValueChange = { viewModel.onEmailChanged(it) },
                     placeholder = { Text(text = "Email", style = typography.bodySmall) },
-                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Email,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        )
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     textStyle = typography.bodySmall,
                     shape = MaterialTheme.shapes.small,
@@ -139,7 +151,13 @@ fun SignupScreen(
                     value = viewModel.phone,
                     onValueChange = { viewModel.onPhoneChanged(it) },
                     placeholder = { Text(text = "Nomor HP", style = typography.bodySmall) },
-                    leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Phone,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        )
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     textStyle = typography.bodySmall,
                     shape = MaterialTheme.shapes.small,
@@ -154,7 +172,13 @@ fun SignupScreen(
                     value = viewModel.password,
                     onValueChange = { viewModel.onPasswordChanged(it) },
                     placeholder = { Text(text = "Password", style = typography.bodySmall) },
-                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        )
+                    },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     textStyle = typography.bodySmall,
@@ -170,7 +194,13 @@ fun SignupScreen(
                     value = viewModel.confirmPassword,
                     onValueChange = { viewModel.onConfirmPasswordChanged(it) },
                     placeholder = { Text(text = "Confirm Password", style = typography.bodySmall) },
-                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        )
+                    },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     textStyle = typography.bodySmall,
@@ -192,11 +222,9 @@ fun SignupScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-
                 AppButton(
                     text = if (viewModel.isLoading) "Mendaftarkan..." else "Signup",
-                    onClick = { viewModel.signup(onSuccess = onSignupSuccess) },
-
+                    onClick = { viewModel.signup(onSuccess = onSignupSuccess) }
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
