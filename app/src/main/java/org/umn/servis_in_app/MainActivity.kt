@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.navigation.compose.rememberNavController
 import org.umn.servis_in_app.ui.navigation.AppNavGraph
+import org.umn.servis_in_app.ui.screens.NominatimTestScreen
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 
 class MainActivity : ComponentActivity() {
@@ -18,5 +19,11 @@ class MainActivity : ComponentActivity() {
                 AppNavGraph(navController = navController)
             }
         }
+
+//        setContent {
+//            Servis_In_AppTheme {
+//                NominatimTestScreen()
+//            }
+//        }
     }
 }

@@ -67,6 +67,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.umn.servis_in_app.data.model.UserLocation
 import org.umn.servis_in_app.ui.viewModel.BookingViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookingScreen(
     navController: NavHostController,
@@ -82,6 +83,9 @@ fun BookingScreen(
     LaunchedEffect(Unit) {
         bookingViewModel.loadLocations()
     }
+
+    val searchResult by bookingViewModel.searchResult.collectAsState()
+    val isSearching by bookingViewModel.isSearching.collectAsState()
 
     // retrieve photo uri
     val currentEntry by navController.currentBackStackEntryAsState()
@@ -344,6 +348,8 @@ fun BookingScreen(
                     var address by remember { mutableStateOf("") }
                     var expanded by remember { mutableStateOf(false) }
                     var selectedLocation by remember { mutableStateOf<UserLocation?>(null) }
+                    var selectedLatitude by remember { mutableStateOf<Double?>(null) }
+                    var selectedLongitude by remember { mutableStateOf<Double?>(null) }
 
                     Text(
                         text = "Address",
@@ -353,7 +359,6 @@ fun BookingScreen(
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
 
-                    @OptIn(ExperimentalMaterial3Api::class)
                     ExposedDropdownMenuBox(
                         expanded = expanded,
                         onExpandedChange = { expanded = it }
@@ -363,7 +368,11 @@ fun BookingScreen(
                             onValueChange = { newAddress ->
                                 address = newAddress
                                 selectedLocation = null
+                                selectedLatitude = null
+                                selectedLongitude = null
                                 expanded = true
+
+                                bookingViewModel.searchAddress(newAddress)
                             },
                             placeholder = {
                                 Text(
@@ -400,78 +409,93 @@ fun BookingScreen(
                                     MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
                                 )
                         ) {
-                            when {
-                                isLoading -> {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "Loading saved locations...",
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        },
-                                        onClick = {},
-                                        enabled = false
-                                    )
-                                }
-                                error != null -> {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "Failed to load locations",
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        },
-                                        onClick = {},
-                                        enabled = false
-                                    )
-                                }
-
-                                locations.isEmpty() -> {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "No saved locations",
-                                                color = MaterialTheme.colorScheme.primary
-                                                )
-                                           },
-                                        onClick = {},
-                                        enabled = false
-                                    )
-                                }
-
-                                else -> {
-                                    locations
-                                        .filter {
-                                            it.name.contains(address, ignoreCase = true) ||
-                                                    it.address.contains(address, ignoreCase = true)
-                                        }
-                                        .forEach { location ->
-
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Column {
-                                                        Text(
-                                                            text = location.name,
-                                                            style = MaterialTheme.typography.titleMedium,
-                                                            color = MaterialTheme.colorScheme.primary,
-                                                        )
-
-                                                        Text(
-                                                            text = location.address,
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.secondary
-                                                        )
-                                                    }
-                                                },
-                                                onClick = {
-                                                    selectedLocation = location
-                                                    address = location.address
-                                                    expanded = false
-                                                }
-                                            )
-                                        }
-                                }
+                            if (isSearching) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            "Searching Address...",
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    },
+                                    onClick = {},
+                                    enabled = false
+                                )
                             }
+
+                            // search result nominatim
+                            searchResult?.let { result ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(
+                                                "Search result",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+
+                                            Text(
+                                                result.name,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        address = result.name
+
+                                        selectedLocation = null
+                                        selectedLatitude = result.latitude
+                                        selectedLongitude = result.longitude
+
+                                        expanded = false
+                                    }
+                                )
+                            }
+
+                            if (locations.isNotEmpty()) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            "Saved Locations",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    },
+                                    onClick = {},
+                                    enabled = false
+                                )
+                            }
+
+                            locations
+                                .filter {
+                                    it.name.contains(address, ignoreCase = true) ||
+                                            it.address.contains(address, ignoreCase = true)
+                                }
+                                .forEach { location ->
+
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Text(
+                                                    text = location.name,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+
+                                                Text(
+                                                    text = location.address,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.secondary
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            selectedLocation = location
+                                            address = location.address
+                                            expanded = false
+                                        }
+                                    )
+                                }
                         }
                     }
 
