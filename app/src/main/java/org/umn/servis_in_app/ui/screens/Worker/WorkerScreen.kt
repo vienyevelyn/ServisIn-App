@@ -21,23 +21,32 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,15 +57,16 @@ import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.mainGradientBrush
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class WorkerUiItem(
     val id: Int,
     val name: String,
     val skills: List<String>,
     val rating: Float,
+    val categoryId: Int? = null,
     @DrawableRes val pictureRes: Int? = null
 )
-
 private val sampleWorkers = listOf(
     WorkerUiItem(1, "Budi Santoso", listOf("Cuci AC", "Isi Freon", "Bongkar Pasang"), 4.8f),
     WorkerUiItem(2, "Rina Wijaya", listOf("Deep Clean", "Sanitasi"), 4.5f),
@@ -72,9 +82,26 @@ private val StarEmpty = Color(0xFFBDBDBD)
 @Composable
 fun WorkerScreen(
     workers: List<WorkerUiItem> = sampleWorkers,
+    searchQuery: String = "",
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    onSearchQueryChange: (String) -> Unit = {},
+    onRetry: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onWorkerClick: (WorkerUiItem) -> Unit = {}
 ) {
+    val displayedWorkers = remember(workers, searchQuery) {
+        val query = searchQuery.trim()
+        if (query.isEmpty()) {
+            workers
+        } else {
+            workers.filter { worker ->
+                worker.name.contains(query, ignoreCase = true) ||
+                        worker.skills.any { it.contains(query, ignoreCase = true) }
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -92,33 +119,10 @@ fun WorkerScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                    )
-                    Text(
-                        text = "Cari Nama..",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                        )
-                    )
-                }
-            }
+            SearchBarBox(
+                query = searchQuery,
+                onQueryChange = onSearchQueryChange
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -131,16 +135,147 @@ fun WorkerScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+            when {
+                isLoading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+
+                errorMessage != null -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Button(
+                            onClick = onRetry,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Text("Coba Lagi")
+                        }
+                    }
+                }
+
+                displayedWorkers.isEmpty() -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (searchQuery.isBlank()) {
+                                "Belum ada worker tersedia."
+                            } else {
+                                "Worker \"$searchQuery\" tidak ditemukan."
+                            },
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                            )
+                        )
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) {
+                        items(displayedWorkers, key = { it.id }) { worker ->
+                            WorkerCardItem(
+                                worker = worker,
+                                onProfileClick = { onWorkerClick(worker) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchBarBox(
+    query: String,
+    onQueryChange: (String) -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = "Search",
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+            )
+
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
             ) {
-                items(workers, key = { it.id }) { worker ->
-                    WorkerCardItem(
-                        worker = worker,
-                        onProfileClick = { onWorkerClick(worker) }
+                if (query.isEmpty()) {
+                    Text(
+                        text = "Cari Nama..",
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.headlineSmall.copy(
+                        color = MaterialTheme.colorScheme.primary
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Hapus pencarian",
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -293,7 +428,7 @@ private fun StarRatingRow(
     rating: Float,
     maxStars: Int = 5
 ) {
-    val filledCount = rating.toInt().coerceIn(0, maxStars)
+    val filledCount = rating.roundToInt().coerceIn(0, maxStars)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -325,6 +460,10 @@ private fun StarRatingRow(
 @Composable
 fun WorkerScreenPreview() {
     Servis_In_AppTheme {
-        WorkerScreen()
+        var query by remember { mutableStateOf("") }
+        WorkerScreen(
+            searchQuery = query,
+            onSearchQueryChange = { query = it }
+        )
     }
 }

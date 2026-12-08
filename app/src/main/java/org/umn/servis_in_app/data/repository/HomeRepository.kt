@@ -62,47 +62,63 @@ class HomeRepository(
         if (remoteCategories.isEmpty()) {
             MenuServiceItemDataSource.MenuServiceItem
         } else {
-            remoteCategories.map { mapCategoryToMenuItem(it) }
+            remoteCategories
+                .map { mapCategoryToMenuItem(it) }
+                .distinctBy { it.title.trim().lowercase() }
         }
     }
 
     private fun mapCategoryToMenuItem(dto: CategoryDto): MenuServiceItemData {
-        return when (dto.name.trim().lowercase()) {
+        val base = when (dto.name.trim().lowercase()) {
             "ac & cooling" -> MenuServiceItemData(
                 iconRes = R.drawable.menu_ac,
                 title = dto.name,
-                route = "ac_route"
+                route = "ac_route",
+                categoryId = dto.categoryId
             )
+
             "home electronic" -> MenuServiceItemData(
-                iconRes = R.drawable.menu_electric,
+                iconRes = R.drawable.menu_home,
                 title = dto.name,
-                route = "appliances_route"
+                route = "appliances_route",
+                categoryId = dto.categoryId
             )
+
             "plumbing & sanitation" -> MenuServiceItemData(
                 iconRes = R.drawable.menu_plumber,
                 title = dto.name,
-                route = "plumbing_route"
+                route = "plumbing_route",
+                categoryId = dto.categoryId
             )
+
             "electrician" -> MenuServiceItemData(
                 iconRes = R.drawable.menu_electric,
                 title = dto.name,
-                route = "electrical_route"
+                route = "electrical_route",
+                categoryId = dto.categoryId
             )
+
             "builder & constructor" -> MenuServiceItemData(
                 iconRes = R.drawable.menu_builder,
                 title = dto.name,
-                route = "renovation_route"
+                route = "renovation_route",
+                categoryId = dto.categoryId
             )
+
             "cleaning & pest control" -> MenuServiceItemData(
                 iconRes = R.drawable.menu_cleaning,
                 title = dto.name,
-                route = "cleaning_route"
+                route = "cleaning_route",
+                categoryId = dto.categoryId
             )
+
             else -> MenuServiceItemData(
                 iconRes = R.drawable.menu_cleaning,
                 title = dto.name,
-                route = "cleaning_route"
+                route = "cleaning_route",
+                categoryId = dto.categoryId
             )
         }
+        return base
     }
 }

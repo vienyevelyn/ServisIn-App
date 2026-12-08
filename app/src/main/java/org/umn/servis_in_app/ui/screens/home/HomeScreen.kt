@@ -54,7 +54,7 @@ private val SignOutRed = Color(0xFFD32F2F)
 fun HomeRoute(
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory()),
     onNavigateToCategory: () -> Unit = {},
-    onNavigateToCategoryRoute: (String) -> Unit = {},
+    onNavigateToWorkersByCategory: (Int?) -> Unit = {},
     onNavigateToLocation: () -> Unit = {},
     onNavigateToOrder: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {}
@@ -68,8 +68,8 @@ fun HomeRoute(
     HomeScreen(
         uiState = uiState,
         onNavigateToCategory = onNavigateToCategory,
-        onCategoryClick = { category -> onNavigateToCategoryRoute(category.route) },
-        onVoucherClick = viewModel::onVoucherSelected,
+        onCategoryBoxClick = { category -> onNavigateToWorkersByCategory(category.categoryId) },
+        onLocationClick = onNavigateToLocation,
         onNavigateToOrder = onNavigateToOrder,
         onSignOutClick = {
             viewModel.signOut(onSuccess = onNavigateToLogin)
@@ -81,7 +81,7 @@ fun HomeRoute(
 fun HomeScreen(
     uiState: HomeUiState = HomeUiState(),
     onNavigateToCategory: () -> Unit = {},
-    onCategoryClick: (MenuServiceItemData) -> Unit = {},
+    onCategoryBoxClick: (MenuServiceItemData) -> Unit = {},
     onLocationClick: () -> Unit = {},
     onVoucherClick: (PromoVoucherData) -> Unit = {},
     onNavigateToOrder: () -> Unit = {},
@@ -170,8 +170,11 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            // Clicking "Category" or the ">" arrow goes to the Category screen
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onNavigateToCategory),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -193,6 +196,7 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            // Clicking a category box goes to Worker screen filtered by that category
             LazyHorizontalGrid(
                 rows = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -206,7 +210,7 @@ fun HomeScreen(
                         modifier = Modifier
                             .width(220.dp)
                             .height(221.dp)
-                            .clickable { onCategoryClick(category) },
+                            .clickable { onCategoryBoxClick(category) },
                         shape = MaterialTheme.shapes.small,
                         color = Color(0xFFE2E6E3)
                     ) {
@@ -236,6 +240,7 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            // Promo vouchers have no destination page, so clicking does not navigate
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -245,7 +250,7 @@ fun HomeScreen(
                         modifier = Modifier
                             .width(260.dp)
                             .height(130.dp)
-                            .clickable { onVoucherClick(promoVoucher) },
+                            .clickable(enabled = false, onClick = { onVoucherClick(promoVoucher) }),
                         shape = MaterialTheme.shapes.small,
                         color = Color(0xFFE2E6E3)
                     ) {
@@ -259,6 +264,7 @@ fun HomeScreen(
                 }
             }
         }
+
         MenuBar(
             onHomeClick = {},
             onOrderClick = onNavigateToOrder,

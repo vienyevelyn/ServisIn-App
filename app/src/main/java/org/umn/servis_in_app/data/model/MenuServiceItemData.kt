@@ -5,5 +5,6 @@ import androidx.annotation.DrawableRes
 data class MenuServiceItemData(
     @DrawableRes val iconRes: Int,
     val title: String,
-    val route: String
+    val route: String,
+    val categoryId: Int? = null
 )

@@ -2,13 +2,15 @@ package org.umn.servis_in_app.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import org.umn.servis_in_app.ui.screens.Worker.WorkerProfileScreen
-import org.umn.servis_in_app.ui.screens.Worker.WorkerScreen
+import org.umn.servis_in_app.ui.screens.Worker.WorkerRoute
 import org.umn.servis_in_app.ui.screens.auth.LoginScreen
 import org.umn.servis_in_app.ui.screens.auth.SignupScreen
-import org.umn.servis_in_app.ui.screens.category.CategoryScreen
+import org.umn.servis_in_app.ui.screens.category.CategoryRoute
 import org.umn.servis_in_app.ui.screens.home.HomeRoute
 import org.umn.servis_in_app.ui.screens.order.BookingScreen
 import org.umn.servis_in_app.ui.screens.order.OrderDetailScreen
@@ -62,8 +64,12 @@ fun AppNavGraph(navController: NavHostController) {
                 onNavigateToCategory = {
                     navController.navigate(Screen.Category.route)
                 },
-                onNavigateToCategoryRoute = {
-                    navController.navigate(Screen.Category.route)
+                onNavigateToWorkersByCategory = { categoryId ->
+                    if (categoryId != null) {
+                        navController.navigate("${Screen.Worker.route}?categoryId=$categoryId")
+                    } else {
+                        navController.navigate(Screen.Worker.route)
+                    }
                 },
                 onNavigateToLocation = {
                     // Arahkan ke halaman lokasi jika sudah tersedia
@@ -80,19 +86,39 @@ fun AppNavGraph(navController: NavHostController) {
         }
 
         composable(route = Screen.Category.route) {
-            CategoryScreen(
+            CategoryRoute(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onBookNowClick = {
-                    navController.navigate(Screen.Worker.route)
+                onBookNowClick = { categoryItem ->
+                    val categoryId = categoryItem.categoryId
+                    if (categoryId != null) {
+                        navController.navigate("${Screen.Worker.route}?categoryId=$categoryId")
+                    } else {
+                        navController.navigate(Screen.Worker.route)
+                    }
                 }
             )
         }
 
-        composable(route = Screen.Worker.route) {
-            WorkerScreen(
-                onWorkerClick = {
+        composable(
+            route = "${Screen.Worker.route}?categoryId={categoryId}",
+            arguments = listOf(
+                navArgument("categoryId") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                }
+            )
+        ) { backStackEntry ->
+            val categoryIdArg = backStackEntry.arguments?.getInt("categoryId") ?: -1
+            val selectedCategoryId = categoryIdArg.takeIf { it != -1 }
+
+            WorkerRoute(
+                categoryId = selectedCategoryId,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onWorkerClick = { _ ->
                     navController.navigate(Screen.WorkerProfile.route)
                 }
             )
