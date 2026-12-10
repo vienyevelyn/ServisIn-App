@@ -1,12 +1,12 @@
-package org.umn.servis_in_app.ui.screens.auth
+package org.umn.servis_in_app.ui.viewModel
 
-import androidx.compose.runtime.getValue
+import android.util.Patterns
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import org.umn.servis_in_app.data.repository.AuthRepository
+import org.umn.servis_in_app.ui.screens.auth.AuthErrorMapper
 
 class LoginViewModel(
     private val authRepository: AuthRepository = AuthRepository()
@@ -40,7 +40,7 @@ class LoginViewModel(
             errorMessage = "Email dan password wajib diisi."
             return
         }
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
+        if (!Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
             errorMessage = "Format email tidak valid."
             return
         }

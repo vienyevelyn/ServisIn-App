@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.umn.servis_in_app.ui.components.AppButton
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.splashGradientBrush
+import org.umn.servis_in_app.ui.viewModel.SignupViewModel
 
 @Composable
 fun SignupScreen(

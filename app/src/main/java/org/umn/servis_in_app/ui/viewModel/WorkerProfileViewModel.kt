@@ -1,4 +1,4 @@
-package org.umn.servis_in_app.ui.screens.Worker
+package org.umn.servis_in_app.ui.viewModel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

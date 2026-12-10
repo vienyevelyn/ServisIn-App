@@ -120,7 +120,7 @@ fun AppNavGraph(navController: NavHostController) {
                     navController.popBackStack()
                 },
                 onWorkerClick = { _ ->
-                    navController.navigate(Screen.WorkerProfile.route)
+                    navController.navigate(Screen.Booking.route)
                 }
             )
         }
