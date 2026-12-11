@@ -1,6 +1,7 @@
 package org.umn.servis_in_app.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -19,6 +20,7 @@ import org.umn.servis_in_app.ui.screens.order.OrderScreen
 import org.umn.servis_in_app.ui.screens.order.PaymentScreen
 import org.umn.servis_in_app.ui.screens.splash.OnboardingScreen
 import org.umn.servis_in_app.ui.screens.worker_account.auth.WorkerLoginScreen
+import org.umn.servis_in_app.ui.viewModel.WorkerProfileViewModel
 
 @Composable
 fun AppNavGraph(navController: NavHostController) {
@@ -119,22 +121,32 @@ fun AppNavGraph(navController: NavHostController) {
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onWorkerClick = { _ ->
-                    navController.navigate(Screen.Booking.route)
+                onWorkerClick = { worker ->
+                    navController.navigate(
+                        Screen.WorkerProfile.createRoute(
+                            worker.id.toString()
+                        )
+                    )
                 }
             )
         }
+
         composable(
             route = Screen.WorkerProfile.route,
             arguments = listOf(navArgument("workerId") { type = NavType.StringType })
-        ) {
+        ) { backStackEntry ->
+            val viewModel: WorkerProfileViewModel = viewModel(
+                viewModelStoreOwner = backStackEntry
+            )
+
             WorkerProfileScreen(
                 onBackClick = {
                     navController.popBackStack()
                 },
                 onJadwalkanClick = {
                     navController.navigate(Screen.Booking.route)
-                }
+                },
+                viewModel = viewModel
             )
         }
 

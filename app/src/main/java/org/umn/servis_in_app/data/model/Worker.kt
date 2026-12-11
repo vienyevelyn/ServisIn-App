@@ -5,13 +5,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-/**
- * One worker shown on the "Our People" screen.
- *
- * The @SerialName values are the column names of the future Supabase `workers`
- * table (snake_case), so this same class can be used with
- * `postgrest["workers"].select().decodeList<Worker>()`.
- */
 @Serializable
 data class Worker(
     val id: String,

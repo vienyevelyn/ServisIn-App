@@ -37,16 +37,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.umn.servis_in_app.data.model.WorkerDetail
-import org.umn.servis_in_app.data.model.WorkerDetailDataSource
 import org.umn.servis_in_app.ui.components.AppButton
 import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.components.WorkerPhotoPlaceholder
-import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.splashGradientBrush
 import org.umn.servis_in_app.ui.theme.starGold
 import org.umn.servis_in_app.ui.viewModel.WorkerProfileViewModel
@@ -343,19 +340,4 @@ private fun ErrorMessage(message: String, onRetry: () -> Unit, modifier: Modifie
 private fun formatHourlyPay(value: Double): String {
     val number = NumberFormat.getInstance(Locale.forLanguageTag("id-ID")).format(value)
     return "Rp. $number /Jam"
-}
-
-@Preview(showBackground = true)
-@Composable
-fun WorkerProfileScreenPreview() {
-    Servis_In_AppTheme {
-        WorkerProfileContent(
-            worker = WorkerDetailDataSource.sampleDetails[0],
-            isLoading = false,
-            errorMessage = null,
-            onRetry = {},
-            onBackClick = {},
-            onJadwalkanClick = {}
-        )
-    }
 }

@@ -6,14 +6,13 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.umn.servis_in_app.data.model.WorkerDetail
-import org.umn.servis_in_app.data.model.WorkerDetailDataSource
+import org.umn.servis_in_app.data.repository.WorkerRepository
 
 class WorkerProfileViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
-    // Diambil dari route WorkerProfile/{workerId}
     private val workerId: String = savedStateHandle["workerId"] ?: ""
+    private val repository = WorkerRepository()
 
     var worker by mutableStateOf<WorkerDetail?>(null)
         private set
@@ -30,17 +29,28 @@ class WorkerProfileViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
+
             try {
-                // TODO: ganti dengan query Supabase, contoh:
-                // postgrest["workerProfile"]
-                //     .select(Columns.raw("worker_id, hourly_pay, rating, description, userProfile(name, picture), workerSkill(skill(name))")) {
-                //         filter { eq("worker_id", workerId.toInt()) }
-                //     }
-                //     .decodeSingle<...>()  lalu ubah ke WorkerDetail
-                delay(400)
-                worker = WorkerDetailDataSource.sampleDetails.find { it.id == workerId }
+                val id = workerId.toIntOrNull()
+
+                if (id == null) {
+                    errorMessage = "ID pekerja tidak valid"
+                    worker = null
+                    return@launch
+                }
+
+                val result = repository.getWorkerById(id)
+
+                result.onSuccess { workerDetail ->
+                    worker = workerDetail
+                }.onFailure { exception ->
+                    errorMessage = exception.localizedMessage
+                        ?: "Gagal memuat profil pekerja"
+                }
+
             } catch (e: Exception) {
-                errorMessage = e.localizedMessage ?: "Gagal memuat profil pekerja"
+                errorMessage = e.localizedMessage
+                    ?: "Gagal memuat profil pekerja"
             } finally {
                 isLoading = false
             }

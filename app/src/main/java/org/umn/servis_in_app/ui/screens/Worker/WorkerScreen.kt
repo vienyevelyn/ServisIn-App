@@ -40,18 +40,11 @@ data class WorkerUiItem(
     val categoryId: Int? = null,
     @DrawableRes val pictureRes: Int? = null
 )
-private val sampleWorkers = listOf(
-    WorkerUiItem(1, "Budi Santoso", listOf("Cuci AC", "Isi Freon", "Bongkar Pasang"), 4.8f),
-    WorkerUiItem(2, "Rina Wijaya", listOf("Deep Clean", "Sanitasi"), 4.5f),
-    WorkerUiItem(3, "Agus Pratama", listOf("Kelistrikan", "Panel MCB", "Lampu"), 5.0f),
-    WorkerUiItem(4, "Dian Kusuma", listOf("Pipa Bocor", "Kran & Wastafel"), 4.2f),
-    WorkerUiItem(5, "Hendra Saputra", listOf("Renovasi", "Keramik", "Cat Dinding"), 4.9f),
-    WorkerUiItem(6, "Siti Nurhaliza", listOf("Kulkas", "Mesin Cuci"), 4.0f)
-)
+
 
 @Composable
 fun WorkerScreen(
-    workers: List<WorkerUiItem> = sampleWorkers,
+    workers: List<WorkerUiItem> = emptyList(),
     searchQuery: String = "",
     isLoading: Boolean = false,
     errorMessage: String? = null,
