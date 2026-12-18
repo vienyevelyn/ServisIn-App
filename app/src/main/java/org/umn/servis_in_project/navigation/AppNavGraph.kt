@@ -1,0 +1,237 @@
+package org.umn.servis_in_project.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
+import org.umn.servis_in_project.ui.screens.Auth.LoginRoute
+import org.umn.servis_in_project.ui.screens.Auth.SignupRoute
+import org.umn.servis_in_project.ui.screens.Auth.WorkerLoginScreen
+import org.umn.servis_in_project.ui.screens.Onboarding.OnboardingScreen
+import org.umn.servis_in_project.ui.screens.User.Category.CategoryRoute
+import org.umn.servis_in_project.ui.screens.User.Worker.WorkerRoute
+import org.umn.servis_in_project.ui.screens.WorkerUser.WorkerHomeScreen
+import org.umn.servis_in_project.ui.screens.home.HomeRoute
+import org.umn.servis_in_project.viewmodel.Auth.AuthSessionState
+import org.umn.servis_in_project.viewmodel.Auth.SessionViewModel
+
+private const val SESSION_SPLASH_ROUTE = "session_splash"
+
+@Composable
+fun AppNavGraph(
+    navController: NavHostController,
+    modifier: Modifier = Modifier,
+    sessionViewModel: SessionViewModel = viewModel(factory = SessionViewModel.factory())
+) {
+    val sessionState by sessionViewModel.sessionState.collectAsState()
+    val isWorkerMode by sessionViewModel.isWorkerMode.collectAsState()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    LaunchedEffect(sessionState, isWorkerMode, currentRoute) {
+        when (val state = sessionState) {
+            is AuthSessionState.Loading -> Unit
+
+            is AuthSessionState.Unauthenticated -> {
+                val isAllowedWithoutSession =
+                    currentRoute == Screen.Onboarding.route ||
+                            currentRoute == Screen.Login.route ||
+                            currentRoute == Screen.Signup.route ||
+                            currentRoute == Screen.WorkerLogin.route ||
+                            (isWorkerMode && currentRoute == Screen.WorkerHome.route)
+
+                if (!isAllowedWithoutSession) {
+                    navController.navigate(Screen.Onboarding.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
+
+            is AuthSessionState.Authenticated -> {
+                if (isWorkerMode && currentRoute == Screen.WorkerHome.route) {
+                    return@LaunchedEffect
+                }
+
+                val targetHome = if (state.profile.userRole.equals("worker", ignoreCase = true)) {
+                    Screen.WorkerHome.route
+                } else {
+                    Screen.Home.route
+                }
+
+                val isStillOnAuthOrSplash = currentRoute == SESSION_SPLASH_ROUTE ||
+                        currentRoute == Screen.Onboarding.route ||
+                        currentRoute == Screen.Login.route ||
+                        currentRoute == Screen.Signup.route ||
+                        currentRoute == Screen.WorkerLogin.route
+
+                if (isStillOnAuthOrSplash) {
+                    navController.navigate(targetHome) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
+        }
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = SESSION_SPLASH_ROUTE,
+        modifier = modifier
+    ) {
+        composable(route = SESSION_SPLASH_ROUTE) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        composable(route = Screen.Onboarding.route) {
+            OnboardingScreen(
+                onNavigateToLogin = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Onboarding.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.Login.route) {
+            LoginRoute(
+                onLoginSuccess = {
+                    sessionViewModel.refreshProfile(forceRefresh = true)
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToRegister = {
+                    navController.navigate(Screen.Signup.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigatetoWorker = {
+                    navController.navigate(Screen.WorkerLogin.route) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.WorkerLogin.route) {
+            WorkerLoginScreen(
+                onLoginSuccess = {
+                    sessionViewModel.enterWorkerMode()
+                    navController.navigate(Screen.WorkerHome.route) {
+                        popUpTo(Screen.WorkerLogin.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigatetoUser = {
+                    sessionViewModel.exitWorkerMode()
+                    val popped = navController.popBackStack(
+                        route = Screen.Login.route,
+                        inclusive = false
+                    )
+                    if (!popped) {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.WorkerLogin.route) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.WorkerHome.route) {
+            WorkerHomeScreen(
+                onExitClick = {
+                    sessionViewModel.exitWorkerMode()
+                    navController.navigate(Screen.WorkerLogin.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.Signup.route) {
+            SignupRoute(
+                onSignupSuccess = {
+                    sessionViewModel.refreshProfile(forceRefresh = true)
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToLogin = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(route = Screen.Home.route) {
+            HomeRoute(
+                onNavigateToCategory = {
+                    navController.navigate(Screen.Category.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToWorkersByCategory = { categoryId ->
+                    navController.navigate(Screen.WorkersByCategory.createRoute(categoryId)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToLogin = {
+                    sessionViewModel.signOut()
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.Category.route) {
+            CategoryRoute(
+                onBackClick = { navController.popBackStack() },
+                onNavigateToWorkersByCategory = { categoryId ->
+                    navController.navigate(Screen.WorkersByCategory.createRoute(categoryId)) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = Screen.WorkersByCategory.route,
+            arguments = listOf(
+                navArgument("categoryId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val rawId = backStackEntry.arguments?.getInt("categoryId") ?: -1
+            val categoryId = rawId.takeIf { it != -1 }
+
+            WorkerRoute(
+                categoryId = categoryId,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+    }
+}
