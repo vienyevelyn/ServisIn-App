@@ -50,6 +50,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,32 +92,29 @@ fun BookingScreen(
     val bookingViewModel: BookingViewModel = viewModel()
 
     // ADDRESS AND NOTES
-    var address by remember {
+    var address by rememberSaveable {
         mutableStateOf("")
     }
 
-    var writtenNotes by remember {
+    var writtenNotes by rememberSaveable {
         mutableStateOf("")
     }
 
-    var expanded by remember {
+    var expanded by rememberSaveable {
         mutableStateOf(false)
     }
 
-    var selectedLocation by remember {
-        mutableStateOf<UserLocation?>(null)
-    }
 
-    var selectedLatitude by remember {
+    var selectedLatitude by rememberSaveable {
         mutableStateOf<Double?>(null)
     }
 
-    var selectedLongitude by remember {
+    var selectedLongitude by rememberSaveable {
         mutableStateOf<Double?>(null)
     }
 
     // BOOKING VALIDATION
-    var bookingInputError by remember {
+    var bookingInputError by rememberSaveable {
         mutableStateOf<String?>(null)
     }
 
@@ -128,11 +126,11 @@ fun BookingScreen(
             .toEpochMilli()
     }
 
-    var selectedDateMillis by remember {
+    var selectedDateMillis by rememberSaveable {
         mutableLongStateOf(todayMillis)
     }
 
-    var showDatePicker by remember {
+    var showDatePicker by rememberSaveable {
         mutableStateOf(false)
     }
 
@@ -153,11 +151,11 @@ fun BookingScreen(
     }
 
     // DURATION AND START TIME
-    var selectedDuration by remember {
+    var selectedDuration by rememberSaveable {
         mutableStateOf<String?>("1 Hour")
     }
 
-    var selectedStartTime by remember {
+    var selectedStartTime by rememberSaveable {
         mutableStateOf<String?>(null)
     }
 
@@ -167,9 +165,6 @@ fun BookingScreen(
     val availabilityError by bookingViewModel.availabilityError.collectAsState()
 
     LaunchedEffect(workerId, selectedLocalDate, selectedDuration) {
-
-        selectedStartTime = null
-
         val durationHours = selectedDuration
             ?.substringBefore(" ")
             ?.toIntOrNull()
@@ -205,7 +200,7 @@ fun BookingScreen(
                 )
     }
 
-    var negotiatedFare by remember(recommendedFare) {
+    var negotiatedFare by rememberSaveable(recommendedFare) {
         mutableLongStateOf(
             recommendedFare?.toLong() ?: 0L
         )
@@ -537,7 +532,6 @@ fun BookingScreen(
                             onValueChange = { newAddress ->
 
                                 address = newAddress
-                                selectedLocation = null
                                 selectedLatitude = null
                                 selectedLongitude = null
                                 expanded = true
@@ -627,7 +621,6 @@ fun BookingScreen(
                                     onClick = {
                                         address = result.name
 
-                                        selectedLocation = null
                                         selectedLatitude = result.latitude
                                         selectedLongitude = result.longitude
 
@@ -680,7 +673,6 @@ fun BookingScreen(
                                             }
                                         },
                                         onClick = {
-                                            selectedLocation = location
                                             address = location.address
                                             selectedLatitude = null
                                             selectedLongitude = null
@@ -960,7 +952,7 @@ fun BookingScreen(
                                 longitude = selectedLongitude,
                                 notes = writtenNotes,
                                 photoUrl = null,
-                                photoUri = capturedPhotoUri
+                                photoUri = capturedPhotoUri?.toString()
                             )
 
                             onOrderClick(bookingDraft)

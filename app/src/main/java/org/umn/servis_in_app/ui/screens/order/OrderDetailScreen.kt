@@ -337,6 +337,8 @@ fun OrderDetailScreenPreview() {
         durationHours = 2,
         negotiatedFare = 100_000L,
         address = "Jl. Example No. 123, Depok",
+        latitude = -6.200000,
+        longitude = 106.816666,
         notes = "Please check the AC in the living room.",
         photoUrl = null
     )

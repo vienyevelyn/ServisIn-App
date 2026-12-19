@@ -4,13 +4,18 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.jan.supabase.gotrue.auth
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.umn.servis_in_app.data.model.BookingInsertDto
 import org.umn.servis_in_app.data.model.GeocodingResult
+import org.umn.servis_in_app.data.model.TransactionInsertDto
 import org.umn.servis_in_app.data.model.UserLocation
 import org.umn.servis_in_app.data.remote.NominatimService
 import org.umn.servis_in_app.data.repository.BookingRepository
@@ -18,11 +23,6 @@ import org.umn.servis_in_app.data.repository.LocationRepository
 import org.umn.servis_in_app.data.repository.TimeSlot
 import org.umn.servis_in_app.di.SupabaseModule
 import java.time.LocalDate
-import io.github.jan.supabase.gotrue.auth
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.umn.servis_in_app.data.model.BookingInsertDto
-import org.umn.servis_in_app.data.model.TransactionInsertDto
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -79,7 +79,6 @@ class BookingViewModel : ViewModel() {
         }
     }
 
-
     fun loadAvailableTimeSlots(
         workerId: Int,
         date: LocalDate,
@@ -112,7 +111,6 @@ class BookingViewModel : ViewModel() {
             }
         }
     }
-
 
     private val _workerHourlyPay = MutableStateFlow<Double?>(null)
     val workerHourlyPay = _workerHourlyPay.asStateFlow()
@@ -194,6 +192,9 @@ class BookingViewModel : ViewModel() {
         durationHours: Int,
         negotiatedFare: Long,
         paymentMethod: String,
+        address: String,
+        latitude: Double?,
+        longitude: Double?,
         photoUri: Uri? = null
     ) {
         viewModelScope.launch {
@@ -203,14 +204,14 @@ class BookingViewModel : ViewModel() {
             _bookingSubmitted.value = false
 
             try {
-                // 1. Get logged-in user
+                // get user
                 val userId = SupabaseModule.client.auth
                     .currentUserOrNull()?.id
                     ?: throw Exception(
                         "Please log in before making a booking."
                     )
 
-                // 2. Validate booking details
+                // validate or requirements
                 require(durationHours in 1..4) {
                     "Invalid booking duration."
                 }
@@ -223,29 +224,41 @@ class BookingViewModel : ViewModel() {
                     "Invalid payment method."
                 }
 
+                require(address.isNotBlank()) {
+                    "Please select a service address."
+                }
+
+                require((latitude == null) == (longitude == null)) {
+                    "Invalid location."
+                }
+
                 val start = LocalTime.parse(startTime)
                 val end = start.plusHours(durationHours.toLong())
 
                 val formatter =
                     DateTimeFormatter.ofPattern("HH:mm:ss")
+                val endTime = end.format(formatter)
 
-                // 3. Prepare booking
+                // prepare to pass all info
                 val booking = BookingInsertDto(
                     bookingDate = bookingDate.toString(),
-                    startTime = start.format(formatter),
-                    endTime = end.format(formatter),
+                    startTime = startTime,
+                    endTime = endTime,
                     price = negotiatedFare.toDouble(),
                     workerId = workerId,
                     userId = userId,
-                    photo = null
+                    photo = null,
+                    serviceAddress = address,
+                    latitude = latitude,
+                    longitude = longitude
                 )
 
-                // 4. Insert booking and retrieve booking ID
+                // insert booking and take booking_id
                 val bookingId = bookingRepository
                     .insertBooking(booking)
                     .getOrThrow()
 
-                // 5. Upload optional photo
+                // upload optional photo
                 if (photoUri != null) {
 
                     val imageBytes = readPhotoBytes(
@@ -265,14 +278,14 @@ class BookingViewModel : ViewModel() {
                         imageBytes = imageBytes
                     )
 
-                    // 6. Update booking photo column
+                    // update booking photo column
                     bookingRepository.updateBookingPhoto(
                         bookingId = bookingId,
                         photoPath = photoPath
                     )
                 }
 
-                // 7. Prepare transaction
+                // transaction
                 val transaction = TransactionInsertDto(
                     amount = negotiatedFare.toDouble(),
                     paymentMethod = paymentMethod,
@@ -280,12 +293,12 @@ class BookingViewModel : ViewModel() {
                     promoId = null
                 )
 
-                // 8. Insert transaction
+                // Insert transaction
                 bookingRepository
                     .insertTransaction(transaction)
                     .getOrThrow()
 
-                // 9. Everything succeeded
+                // Everything succeeded
                 _bookingSubmitted.value = true
 
             } catch (e: Exception) {

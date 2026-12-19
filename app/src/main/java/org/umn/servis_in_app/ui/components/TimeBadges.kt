@@ -32,11 +32,10 @@ fun BookingTimeBadge(
         }
     ) {
         Box(
-            modifier = modifier
-                .padding(
-                    horizontal = 12.dp,
-                    vertical = 8.dp
-                ),
+            modifier = Modifier.padding(
+                horizontal = 12.dp,
+                vertical = 8.dp
+            ),
             contentAlignment = Alignment.Center
         ) {
             Text(

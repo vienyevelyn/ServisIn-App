@@ -24,5 +24,14 @@ data class BookingInsertDto(
     val userId: String,
 
     @SerialName("photo")
-    val photo: String? = null
+    val photo: String? = null,
+
+    @SerialName("service_address")
+    val serviceAddress: String,
+
+    @SerialName("latitude")
+    val latitude: Double?,
+
+    @SerialName("longitude")
+    val longitude: Double?
 )

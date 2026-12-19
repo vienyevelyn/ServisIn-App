@@ -40,7 +40,7 @@ import org.umn.servis_in_app.ui.theme.mainGradientBrush
 fun PaymentScreen(
     booking: BookingDraft,
     onBackClick: () -> Unit = {},
-    onOrderClick: (String) -> Unit = {}
+    onOrderClick: (String, Long) -> Unit
 ) {
     val paymentInfo = PaymentInfo(booking.negotiatedFare)
     val paymentMethods = listOf("Cash", "QRIS", "Credit")

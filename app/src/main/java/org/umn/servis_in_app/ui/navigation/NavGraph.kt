@@ -1,5 +1,6 @@
 package org.umn.servis_in_app.ui.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -222,6 +223,10 @@ fun AppNavGraph(navController: NavHostController) {
                 Json.decodeFromString<BookingDraft>(it)
             }
 
+            val photoUri = bookingDraft?.photoUri?.let {
+                Uri.parse(it)
+            }
+
             if (bookingDraft != null) {
                 OrderDetailScreen(
                     booking = bookingDraft,
@@ -256,7 +261,7 @@ fun AppNavGraph(navController: NavHostController) {
                     onBackClick = {
                         navController.popBackStack()
                     },
-                    onOrderClick = {
+                    onOrderClick = { paymentMethod, total ->
                         // We will insert the booking into Supabase here
                         // after the user confirms payment.
                     }
