@@ -71,6 +71,7 @@ dependencies {
     // SUPABASE (Menggunakan versi stabil eksplisit v2.6.0 yang sangat stabil untuk Kotlin/Android)
     implementation("io.github.jan-tennert.supabase:gotrue-kt:2.6.0")
     implementation("io.github.jan-tennert.supabase:postgrest-kt:2.6.0")
+    implementation("io.github.jan-tennert.supabase:storage-kt:2.6.0")
 
     // Ktor Client & Serialization
     implementation("io.ktor:ktor-client-android:2.3.12")

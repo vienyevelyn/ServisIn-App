@@ -50,3 +50,8 @@ data class WorkerHourlyPayDto(
     val hourlyPay: Double
 )
 
+@Serializable
+data class BookingIdDto(
+    @SerialName("booking_id")
+    val bookingId: Int
+)

@@ -956,8 +956,11 @@ fun BookingScreen(
                                 durationHours = durationHours,
                                 negotiatedFare = negotiatedFare,
                                 address = address,
+                                latitude = selectedLatitude,
+                                longitude = selectedLongitude,
                                 notes = writtenNotes,
-                                photoUrl = null
+                                photoUrl = null,
+                                photoUri = capturedPhotoUri
                             )
 
                             onOrderClick(bookingDraft)

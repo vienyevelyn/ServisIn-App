@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.umn.servis_in_app.data.model.BookingDraft
+import org.umn.servis_in_app.data.model.PaymentInfo
 import org.umn.servis_in_app.ui.components.AppButton
 import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
@@ -39,9 +40,10 @@ import org.umn.servis_in_app.ui.theme.mainGradientBrush
 fun PaymentScreen(
     booking: BookingDraft,
     onBackClick: () -> Unit = {},
-    onOrderClick: () -> Unit = {}
+    onOrderClick: (String) -> Unit = {}
 ) {
-    val paymentMethods = listOf("Cash", "QR Code", "Card")
+    val paymentInfo = PaymentInfo(booking.negotiatedFare)
+    val paymentMethods = listOf("Cash", "QRIS", "Credit")
     var selectedMethod by remember { mutableStateOf("Cash") }
 
     Box(
@@ -208,7 +210,12 @@ fun PaymentScreen(
 
             AppButton(
                 text = "Bayar Sekarang",
-                onClick = onOrderClick
+                onClick = {
+                    onOrderClick(
+                        selectedMethod,
+                        paymentInfo.total
+                    )
+                }
             )
         }
     }

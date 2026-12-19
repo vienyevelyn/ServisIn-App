@@ -1,5 +1,7 @@
 package org.umn.servis_in_app.ui.viewModel
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -17,9 +19,13 @@ import org.umn.servis_in_app.data.repository.TimeSlot
 import org.umn.servis_in_app.di.SupabaseModule
 import java.time.LocalDate
 import io.github.jan.supabase.gotrue.auth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.umn.servis_in_app.data.model.BookingInsertDto
+import org.umn.servis_in_app.data.model.TransactionInsertDto
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 class BookingViewModel : ViewModel() {
     val bookingRepository = BookingRepository(
@@ -181,25 +187,30 @@ class BookingViewModel : ViewModel() {
     val bookingSubmitted = _bookingSubmitted.asStateFlow()
 
     fun submitBooking(
+        context: Context,
         workerId: Int,
         bookingDate: LocalDate,
         startTime: String,
         durationHours: Int,
         negotiatedFare: Long,
-        photoUrl: String? = null
+        paymentMethod: String,
+        photoUri: Uri? = null
     ) {
         viewModelScope.launch {
+
             _isSubmittingBooking.value = true
             _bookingSubmissionError.value = null
             _bookingSubmitted.value = false
 
             try {
-                // Get the currently logged-in user's ID
+                // 1. Get logged-in user
                 val userId = SupabaseModule.client.auth
                     .currentUserOrNull()?.id
-                    ?: throw Exception("Please log in before making a booking.")
+                    ?: throw Exception(
+                        "Please log in before making a booking."
+                    )
 
-                // Calculate the ending time
+                // 2. Validate booking details
                 require(durationHours in 1..4) {
                     "Invalid booking duration."
                 }
@@ -208,38 +219,95 @@ class BookingViewModel : ViewModel() {
                     "Booking price cannot be negative."
                 }
 
+                require(paymentMethod in listOf("Credit", "Cash", "QRIS")) {
+                    "Invalid payment method."
+                }
+
                 val start = LocalTime.parse(startTime)
                 val end = start.plusHours(durationHours.toLong())
 
-                val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+                val formatter =
+                    DateTimeFormatter.ofPattern("HH:mm:ss")
 
-                // Prepare booking data
+                // 3. Prepare booking
                 val booking = BookingInsertDto(
                     bookingDate = bookingDate.toString(),
-                    startTime = start.format(timeFormatter),
-                    endTime = end.format(timeFormatter),
+                    startTime = start.format(formatter),
+                    endTime = end.format(formatter),
                     price = negotiatedFare.toDouble(),
                     workerId = workerId,
                     userId = userId,
-                    photo = photoUrl
+                    photo = null
                 )
 
-                // Insert into Supabase
-                bookingRepository.insertBooking(booking)
-                    .onSuccess {
-                        _bookingSubmitted.value = true
-                    }
-                    .onFailure { exception ->
-                        _bookingSubmissionError.value =
-                            exception.message ?: "Failed to submit booking."
+                // 4. Insert booking and retrieve booking ID
+                val bookingId = bookingRepository
+                    .insertBooking(booking)
+                    .getOrThrow()
+
+                // 5. Upload optional photo
+                if (photoUri != null) {
+
+                    val imageBytes = readPhotoBytes(
+                        context.applicationContext,
+                        photoUri
+                    )
+
+                    require(imageBytes.isNotEmpty()) {
+                        "Selected photo is empty."
                     }
 
+                    val photoPath =
+                        "$userId/booking_${bookingId}_${UUID.randomUUID()}.jpg"
+
+                    bookingRepository.uploadBookingPhoto(
+                        path = photoPath,
+                        imageBytes = imageBytes
+                    )
+
+                    // 6. Update booking photo column
+                    bookingRepository.updateBookingPhoto(
+                        bookingId = bookingId,
+                        photoPath = photoPath
+                    )
+                }
+
+                // 7. Prepare transaction
+                val transaction = TransactionInsertDto(
+                    amount = negotiatedFare.toDouble(),
+                    paymentMethod = paymentMethod,
+                    bookingId = bookingId,
+                    promoId = null
+                )
+
+                // 8. Insert transaction
+                bookingRepository
+                    .insertTransaction(transaction)
+                    .getOrThrow()
+
+                // 9. Everything succeeded
+                _bookingSubmitted.value = true
+
             } catch (e: Exception) {
+
                 _bookingSubmissionError.value =
-                    e.message ?: "Something went wrong."
+                    e.message ?: "Failed to submit booking."
+
             } finally {
+
                 _isSubmittingBooking.value = false
             }
         }
+    }
+
+    suspend fun readPhotoBytes(
+        context: Context,
+        uri: Uri
+    ): ByteArray = withContext(Dispatchers.IO) {
+
+        context.contentResolver
+            .openInputStream(uri)
+            ?.use { it.readBytes() }
+            ?: throw Exception("Unable to read selected photo.")
     }
 }

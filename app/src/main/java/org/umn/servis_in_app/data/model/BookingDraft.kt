@@ -1,7 +1,7 @@
 package org.umn.servis_in_app.data.model
 
-import kotlinx.serialization.Serializable
-@Serializable
+import android.net.Uri
+
 data class BookingDraft(
     val workerId: Int,
     val bookingDate: String,
@@ -9,6 +9,9 @@ data class BookingDraft(
     val durationHours: Int,
     val negotiatedFare: Long,
     val address: String,
+    val latitude: Double?,
+    val longitude: Double?,
     val notes: String,
-    val photoUrl: String? = null
+    val photoUrl: String? = null,
+    val photoUri: Uri? = null
 )

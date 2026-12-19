@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
@@ -36,6 +35,7 @@ import org.umn.servis_in_app.ui.components.AppButton
 import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.splashGradientBrush
+import org.umn.servis_in_app.data.model.PaymentInfo
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -47,16 +47,7 @@ fun OrderDetailScreen(
 ) {
 
     // PAYMENT CALCULATION
-    val maintenanceFee = 10_000L
-    val serviceFee = 5_000L
-
-    val subtotal = booking.negotiatedFare +
-            maintenanceFee +
-            serviceFee
-
-    val tax = (subtotal * 0.025).toLong()
-
-    val total = subtotal + tax
+    val paymentInfo = PaymentInfo(booking.negotiatedFare)
 
     // CURRENCY FORMAT
     val currencyFormatter = NumberFormat.getNumberInstance(
@@ -250,14 +241,14 @@ fun OrderDetailScreen(
 
             PaymentRow(
                 label = "Maintenance Fee",
-                amount = formatRupiah(maintenanceFee)
+                amount = formatRupiah(paymentInfo   .maintenanceFee)
             )
 
             Spacer(modifier = Modifier.height(6.dp))
 
             PaymentRow(
                 label = "Service Fee",
-                amount = formatRupiah(serviceFee)
+                amount = formatRupiah(paymentInfo.serviceFee)
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -273,14 +264,14 @@ fun OrderDetailScreen(
 
             PaymentRow(
                 label = "Tax (2.5%)",
-                amount = formatRupiah(tax)
+                amount = formatRupiah(paymentInfo.tax)
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             PaymentRow(
                 label = "Total Payment",
-                amount = formatRupiah(total),
+                amount = formatRupiah(paymentInfo.total),
                 isTotal = true
             )
 

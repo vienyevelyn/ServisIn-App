@@ -3,12 +3,16 @@ package org.umn.servis_in_app.data.repository
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.storage.storage
 import org.umn.servis_in_app.data.model.BookingScheduleDto
 import org.umn.servis_in_app.data.model.WorkerHourlyPayDto
 import org.umn.servis_in_app.data.model.WorkerScheduleDto
 import org.umn.servis_in_app.data.model.BookingInsertDto
 import java.time.LocalTime
 import java.time.LocalDate
+import org.umn.servis_in_app.data.model.BookingIdDto
+import org.umn.servis_in_app.data.model.BookingPhotoUpdateDto
+import org.umn.servis_in_app.data.model.TransactionInsertDto
 
 data class TimeSlot(
     val startTime: String,
@@ -50,11 +54,25 @@ class BookingRepository(val supabase: SupabaseClient) {
 
     suspend fun insertBooking(
         booking: BookingInsertDto
-    ): Result<Unit> {
+    ): Result<Int> {
         return runCatching {
             supabase
                 .from("bookingSchedule")
-                .insert(booking)
+                .insert(booking) {
+                    select(Columns.list("booking_id"))
+                }
+                .decodeSingle<BookingIdDto>()
+                .bookingId
+        }
+    }
+
+    suspend fun insertTransaction(
+        transaction: TransactionInsertDto
+    ): Result<Unit> {
+        return runCatching {
+            supabase
+                .from("transactions")
+                .insert(transaction)
         }
     }
 
@@ -144,5 +162,29 @@ class BookingRepository(val supabase: SupabaseClient) {
                 .decodeSingle<WorkerHourlyPayDto>()
                 .hourlyPay
         }
+    }
+
+    suspend fun uploadBookingPhoto(
+        path: String,
+        imageBytes: ByteArray
+    ) {
+        supabase.storage
+            .from("booking-photo")
+            .upload(path, imageBytes)
+    }
+
+    suspend fun updateBookingPhoto(
+        bookingId: Int,
+        photoPath: String
+    ) {
+        supabase
+            .from("bookingSchedule")
+            .update(
+                BookingPhotoUpdateDto(photo = photoPath)
+            ) {
+                filter {
+                    eq("booking_id", bookingId)
+                }
+            }
     }
 }
