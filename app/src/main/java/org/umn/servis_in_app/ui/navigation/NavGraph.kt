@@ -8,6 +8,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import org.umn.kiara0866week09_a.ui.screens.CameraScreen
 import androidx.navigation.navArgument
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.umn.servis_in_app.data.model.BookingDraft
 import org.umn.servis_in_app.ui.screens.Worker.WorkerProfileScreen
 import org.umn.servis_in_app.ui.viewModel.WorkerRoute
 import org.umn.servis_in_app.ui.screens.auth.LoginScreen
@@ -157,6 +160,8 @@ fun AppNavGraph(navController: NavHostController) {
             )
         }
 
+
+        // BOOKING SCREEN
         composable(
             route = Screen.Booking.route,
             arguments = listOf(
@@ -177,22 +182,27 @@ fun AppNavGraph(navController: NavHostController) {
                     onBackClick = {
                         navController.popBackStack()
                     },
-                    onOrderClick = {
-                        navController.navigate(Screen.Order.route) {
-                            popUpTo(Screen.Booking.route) {
-                                inclusive = true
-                            }
-                        }
+                    onOrderClick = { bookingDraft ->
+                        val bookingJson = Json.encodeToString(bookingDraft)
+
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("booking_draft", bookingJson)
+
+                        navController.navigate(Screen.OrderDetail.route)
                     }
                 )
             }
         }
 
+        // ORDER LIST
         composable(route = Screen.Order.route) {
             OrderScreen(
                 onBackClick = {
                     navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Home.route) { inclusive = true }
+                        popUpTo(Screen.Home.route) {
+                            inclusive = true
+                        }
                     }
                 },
                 onDetailsClick = {
@@ -201,29 +211,59 @@ fun AppNavGraph(navController: NavHostController) {
             )
         }
 
+        // ORDER DETAIL
         composable(route = Screen.OrderDetail.route) {
-            OrderDetailScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onBayarClick = {
-                    navController.navigate(Screen.Payment.route)
-                }
-            )
+
+            val bookingJson = navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("booking_draft")
+
+            val bookingDraft = bookingJson?.let {
+                Json.decodeFromString<BookingDraft>(it)
+            }
+
+            if (bookingDraft != null) {
+                OrderDetailScreen(
+                    booking = bookingDraft,
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onBayarClick = {
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("booking_draft", bookingJson)
+
+                        navController.navigate(Screen.Payment.route)
+                    }
+                )
+            }
         }
 
+        // PAYMENT
         composable(route = Screen.Payment.route) {
-            PaymentScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onOrderClick = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Home.route) { inclusive = true }
+
+            val bookingJson = navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("booking_draft")
+
+            val bookingDraft = bookingJson?.let {
+                Json.decodeFromString<BookingDraft>(it)
+            }
+
+            if (bookingDraft != null) {
+                PaymentScreen(
+                    booking = bookingDraft,
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onOrderClick = {
+                        // We will insert the booking into Supabase here
+                        // after the user confirms payment.
                     }
-                }
-            )
+                )
+            }
         }
+
 
         composable(route = Screen.WorkerLogin.route) {
             WorkerLoginScreen(

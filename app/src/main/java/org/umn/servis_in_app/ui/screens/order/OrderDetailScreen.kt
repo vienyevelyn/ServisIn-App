@@ -1,3 +1,4 @@
+
 package org.umn.servis_in_app.ui.screens.order
 
 import androidx.compose.foundation.background
@@ -18,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,11 +31,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import org.umn.servis_in_app.data.model.BookingDraft
 import org.umn.servis_in_app.ui.components.AppButton
 import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.splashGradientBrush
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
 fun OrderDetailScreen(
@@ -44,24 +45,35 @@ fun OrderDetailScreen(
     onBackClick: () -> Unit = {},
     onBayarClick: () -> Unit = {}
 ) {
+
+    // PAYMENT CALCULATION
+    val maintenanceFee = 10_000L
+    val serviceFee = 5_000L
+
+    val subtotal = booking.negotiatedFare +
+            maintenanceFee +
+            serviceFee
+
+    val tax = (subtotal * 0.025).toLong()
+
+    val total = subtotal + tax
+
+    // CURRENCY FORMAT
+    val currencyFormatter = NumberFormat.getNumberInstance(
+        Locale("id", "ID")
+    )
+
+    fun formatRupiah(amount: Long): String {
+        return "Rp ${currencyFormatter.format(amount)}"
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(splashGradientBrush)
     ) {
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 48.dp, start = 10.dp, end = 20.dp)
-        ) {
-            TitlePage(
-                title = "Order Detail",
-                onClick = onBackClick
-            )
-        }
-
-
+        // BACKGROUND SURFACE
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -71,24 +83,52 @@ fun OrderDetailScreen(
             color = MaterialTheme.colorScheme.surface
         ) {}
 
+        // HEADER
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    top = 48.dp,
+                    start = 10.dp,
+                    end = 20.dp
+                )
+        ) {
+            TitlePage(
+                title = "Order Detail",
+                onClick = onBackClick
+            )
+        }
 
+        // CONTENT
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 120.dp, start = 20.dp, end = 20.dp, bottom = 20.dp)
+                .padding(
+                    top = 120.dp,
+                    start = 20.dp,
+                    end = 20.dp,
+                    bottom = 20.dp
+                )
+                .verticalScroll(rememberScrollState())
         ) {
 
+            // BOOKING INFORMATION CARD
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.small,
                 color = Color.White,
                 shadowElevation = 8.dp
             ) {
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(24.dp)
                 ) {
+
+                    // SERVICE CATEGORY
+                    // Currently a placeholder because BookingDraft
+                    // does not contain the category name yet.
                     Text(
                         text = "AC & Cooling",
                         color = MaterialTheme.colorScheme.primary,
@@ -97,32 +137,39 @@ fun OrderDetailScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    // ADDRESS
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+
                         Icon(
                             imageVector = Icons.Outlined.LocationOn,
-                            contentDescription = "ikon lokasi",
+                            contentDescription = "Location",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(30.dp)
                         )
+
                         Spacer(modifier = Modifier.width(10.dp))
+
                         Column {
+
                             Text(
                                 text = "Alamat Tujuan",
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelSmall
                             )
+
                             Text(
-                                text = "Home",
+                                text = booking.address,
                                 color = MaterialTheme.colorScheme.secondary,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
                     }
 
                     Spacer(modifier = Modifier.height(22.dp))
 
+                    // BOOKING DETAILS
                     Text(
                         text = "Details",
                         color = MaterialTheme.colorScheme.primary,
@@ -136,86 +183,154 @@ fun OrderDetailScreen(
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium
                     )
+
                     Spacer(modifier = Modifier.height(4.dp))
+
                     Text(
                         text = "Time : ${booking.startTime}",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium
                     )
+
                     Spacer(modifier = Modifier.height(4.dp))
+
                     Text(
-                        "Duration: ${booking.durationHours} Hours",
+                        text = "Duration : ${booking.durationHours} Hours",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium
                     )
+
                     Spacer(modifier = Modifier.height(4.dp))
+
                     Text(
-                        text = "Status: Pending",
+                        text = "Status : Pending",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium
                     )
+
+                    // NOTES
+                    if (booking.notes.isNotBlank()) {
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                            text = "Notes",
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Text(
+                            text = booking.notes,
+                            color = MaterialTheme.colorScheme.secondary,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // Payment Section
+            // PAYMENT SECTION
             Text(
                 text = "Payment",
                 color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            PaymentRow(label = "Negotiated Fee", amount = "${booking.negotiatedFare}")
+            PaymentRow(
+                label = "Negotiated Fee",
+                amount = formatRupiah(booking.negotiatedFare)
+            )
+
             Spacer(modifier = Modifier.height(6.dp))
-            PaymentRow(label = "Maintenance fee", amount = "Rp 10,000")
+
+            PaymentRow(
+                label = "Maintenance Fee",
+                amount = formatRupiah(maintenanceFee)
+            )
+
             Spacer(modifier = Modifier.height(6.dp))
-            PaymentRow(label = "Service Fee", amount = "Rp 5,000")
+
+            PaymentRow(
+                label = "Service Fee",
+                amount = formatRupiah(serviceFee)
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f), thickness = 1.dp)
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.onBackground.copy(
+                    alpha = 0.5f
+                ),
+                thickness = 1.dp
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            PaymentRow(label = "Tax (2,5%)", amount = "Rp 115,000")
+            PaymentRow(
+                label = "Tax (2.5%)",
+                amount = formatRupiah(tax)
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            PaymentRow(
+                label = "Total Payment",
+                amount = formatRupiah(total),
+                isTotal = true
+            )
 
             Spacer(modifier = Modifier.height(28.dp))
 
+            // CONTINUE TO PAYMENT
             AppButton(
                 text = "Lanjutkan Pembayaran",
-                onClick =  onBayarClick
+                onClick = onBayarClick
             )
 
-            
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
 
-
-
 @Composable
 private fun PaymentRow(
     label: String,
-    amount: String
+    amount: String,
+    isTotal: Boolean = false
 ) {
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
+
         Text(
             text = label,
             color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.bodyMedium,
-
+            style = if (isTotal) {
+                MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                MaterialTheme.typography.bodyMedium
+            }
         )
+
         Text(
             text = amount,
             color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.bodyMedium,
-
+            style = if (isTotal) {
+                MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                MaterialTheme.typography.bodyMedium
+            }
         )
     }
 }
@@ -223,7 +338,21 @@ private fun PaymentRow(
 @Preview(showBackground = true)
 @Composable
 fun OrderDetailScreenPreview() {
+
+    val sampleBooking = BookingDraft(
+        workerId = 1,
+        bookingDate = "2026-12-19",
+        startTime = "13:00",
+        durationHours = 2,
+        negotiatedFare = 100_000L,
+        address = "Jl. Example No. 123, Depok",
+        notes = "Please check the AC in the living room.",
+        photoUrl = null
+    )
+
     Servis_In_AppTheme {
-        OrderDetailScreen()
+        OrderDetailScreen(
+            booking = sampleBooking
+        )
     }
 }

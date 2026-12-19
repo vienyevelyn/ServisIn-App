@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import org.umn.servis_in_app.data.model.BookingDraft
 import org.umn.servis_in_app.ui.components.AppButton
 import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
@@ -36,6 +37,7 @@ import org.umn.servis_in_app.ui.theme.mainGradientBrush
 
 @Composable
 fun PaymentScreen(
+    booking: BookingDraft,
     onBackClick: () -> Unit = {},
     onOrderClick: () -> Unit = {}
 ) {
@@ -212,10 +214,10 @@ fun PaymentScreen(
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun PaymentScreenPreview() {
-    Servis_In_AppTheme {
-        PaymentScreen()
-    }
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun PaymentScreenPreview() {
+//    Servis_In_AppTheme {
+//        PaymentScreen()
+//    }
+//}

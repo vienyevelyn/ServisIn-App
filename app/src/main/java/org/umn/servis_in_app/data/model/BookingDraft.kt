@@ -1,5 +1,7 @@
 package org.umn.servis_in_app.data.model
 
+import kotlinx.serialization.Serializable
+@Serializable
 data class BookingDraft(
     val workerId: Int,
     val bookingDate: String,
