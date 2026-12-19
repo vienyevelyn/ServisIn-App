@@ -51,5 +51,6 @@ data class WorkerProfileDto(
     @SerialName("user_id") val userId: String? = null,
     val category: Int? = null,
     @SerialName("userProfile") val userProfile: UserProfileDto? = null,
-    @SerialName("workerSkill") val workerSkills: List<WorkerSkillJoinDto> = emptyList()
+    @SerialName("workerSkill") val workerSkills: List<WorkerSkillJoinDto> = emptyList(),
+    @SerialName("work_experience") val workerExperience: Int? = null
 )

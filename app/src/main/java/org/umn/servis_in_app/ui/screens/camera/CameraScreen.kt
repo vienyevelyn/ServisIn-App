@@ -258,7 +258,7 @@ fun CameraScreen(
 
                                 val photoFile = File(
                                     context.cacheDir,
-                                    "kiara_${System.currentTimeMillis()}.jpg"
+                                    "booking_temp_${System.currentTimeMillis()}.jpg"
                                 )
 
                                 val outputOptions =

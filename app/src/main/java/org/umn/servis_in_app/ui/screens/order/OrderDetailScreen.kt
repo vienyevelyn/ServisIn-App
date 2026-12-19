@@ -38,10 +38,9 @@ import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.splashGradientBrush
 
-
-
 @Composable
 fun OrderDetailScreen(
+    booking: BookingDraft,
     onBackClick: () -> Unit = {},
     onBayarClick: () -> Unit = {}
 ) {
@@ -133,13 +132,19 @@ fun OrderDetailScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Date : 3 September 2026",
+                        text = "Date : ${booking.bookingDate}",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Time : 1:00 PM",
+                        text = "Time : ${booking.startTime}",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "Duration: ${booking.durationHours} Hours",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -163,7 +168,7 @@ fun OrderDetailScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            PaymentRow(label = "Details", amount = "Rp 100,000")
+            PaymentRow(label = "Negotiated Fee", amount = "${booking.negotiatedFare}")
             Spacer(modifier = Modifier.height(6.dp))
             PaymentRow(label = "Maintenance fee", amount = "Rp 10,000")
             Spacer(modifier = Modifier.height(6.dp))

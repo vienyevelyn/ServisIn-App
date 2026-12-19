@@ -13,7 +13,7 @@ data class WorkerDetail(
     val description: String,
     val skills: List<String> = emptyList(),
     // Belum ada kolomnya di workerProfile, tambah experience_years kalau mau dipakai
-    val experienceYears: Int? = null,
+    val workExperience: Int? = null,
     val photoUrl: String? = null,
 
     // Hanya lokal untuk data contoh

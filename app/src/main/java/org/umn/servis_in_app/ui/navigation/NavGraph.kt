@@ -139,27 +139,53 @@ fun AppNavGraph(navController: NavHostController) {
                 viewModelStoreOwner = backStackEntry
             )
 
+            val workerId = backStackEntry.arguments
+                ?.getString("workerId")
+
             WorkerProfileScreen(
                 onBackClick = {
                     navController.popBackStack()
                 },
                 onJadwalkanClick = {
-                    navController.navigate(Screen.Booking.route)
+                    workerId?.let {
+                        navController.navigate(
+                            Screen.Booking.createRoute(it)
+                        )
+                    }
                 },
                 viewModel = viewModel
             )
         }
 
-        composable(route = Screen.Booking.route) {
-            BookingScreen(
-                navController = navController,
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onOrderClick = {
-                    navController.navigate(Screen.Order.route)
+        composable(
+            route = Screen.Booking.route,
+            arguments = listOf(
+                navArgument("workerId") {
+                    type = NavType.StringType
                 }
             )
+        ) { backStackEntry ->
+
+            val workerId = backStackEntry.arguments
+                ?.getString("workerId")
+                ?.toIntOrNull()
+
+            if (workerId != null) {
+                BookingScreen(
+                    navController = navController,
+                    workerId = workerId,
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onOrderClick = {
+                        navController.navigate(Screen.Order.route) {
+                            popUpTo(Screen.Booking.route) {
+                                inclusive = true
+                            }
+                        }
+                    }
+                )
+            }
         }
 
         composable(route = Screen.Order.route) {

@@ -162,7 +162,7 @@ private fun ProfileBody(worker: WorkerDetail, onJadwalkanClick: () -> Unit) {
             ) {
                 StatCard(label = "Experience Year", modifier = Modifier.weight(1f)) {
                     Text(
-                        text = worker.experienceYears?.let { "$it Tahun" } ?: "-",
+                        text = worker.workExperience?.let { "$it Tahun" } ?: "-",
                         style = MaterialTheme.typography.headlineSmall.copy(
                             color = MaterialTheme.colorScheme.onSurface
                         )

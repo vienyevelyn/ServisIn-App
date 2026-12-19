@@ -28,6 +28,7 @@ class WorkerRepository(
                             description,
                             user_id,
                             category,
+                            work_experience,
                             userProfile (
                                 user_id,
                                 name,
@@ -89,6 +90,7 @@ class WorkerRepository(
                         description,
                         user_id,
                         category,
+                        work_experience,
                         userProfile (
                             user_id,
                             name,
@@ -130,7 +132,8 @@ class WorkerRepository(
             skills = workerSkills
                 .mapNotNull { it.skill?.name }
                 .distinct(),
-            photoUrl = userProfile?.picture
+            photoUrl = userProfile?.picture,
+            workExperience = workerExperience
         )
     }
 }

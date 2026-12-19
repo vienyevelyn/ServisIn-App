@@ -17,14 +17,19 @@ fun BookingTimeBadge(
     text: String,
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
+    isEnabled: Boolean = true,
     onClick: () -> Unit = {}   // custom function
 ) {
     Surface(
         modifier = modifier,
         onClick = onClick,
+        enabled = isEnabled,
         shape = MaterialTheme.shapes.small,
-        color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
-                else MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+        color = when {
+            !isEnabled -> MaterialTheme.colorScheme.surfaceVariant
+            isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+            else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+        }
     ) {
         Box(
             modifier = modifier
@@ -35,10 +40,17 @@ fun BookingTimeBadge(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text,
+                text = text,
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    color = if (isSelected) MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)
-                            else MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)
+                    color = when {
+                        !isEnabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                            alpha = 0.6f
+                        )
+                        isSelected -> MaterialTheme.colorScheme.surface
+                        else -> MaterialTheme.colorScheme.secondary.copy(
+                            alpha = 0.8f
+                        )
+                    }
                 )
             )
         }

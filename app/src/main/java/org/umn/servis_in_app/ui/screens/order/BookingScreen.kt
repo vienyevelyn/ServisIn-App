@@ -1,5 +1,7 @@
+
 package org.umn.servis_in_app.ui.screens.order
 
+import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -13,19 +15,27 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -33,8 +43,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -43,39 +55,165 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.umn.servis_in_app.ui.components.AppButton
+import org.umn.servis_in_app.data.model.BookingDraft
+import org.umn.servis_in_app.data.model.UserLocation
 import org.umn.servis_in_app.ui.components.BookingTimeBadge
+import org.umn.servis_in_app.ui.components.InsertBooking
 import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.navigation.Screen
 import org.umn.servis_in_app.ui.theme.splashGradientBrush
-import android.Manifest
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.text.style.TextAlign
-import androidx.lifecycle.viewmodel.compose.viewModel
-import org.umn.servis_in_app.data.model.UserLocation
 import org.umn.servis_in_app.ui.viewModel.BookingViewModel
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookingScreen(
     navController: NavHostController,
+    workerId: Int,
     onBackClick: () -> Unit = {},
-    onOrderClick: () -> Unit = {}
+    onOrderClick: (BookingDraft) -> Unit = {}
 ) {
-    // GPS stuff
+
     val bookingViewModel: BookingViewModel = viewModel()
+
+    // ADDRESS AND NOTES
+    var address by remember {
+        mutableStateOf("")
+    }
+
+    var writtenNotes by remember {
+        mutableStateOf("")
+    }
+
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+
+    var selectedLocation by remember {
+        mutableStateOf<UserLocation?>(null)
+    }
+
+    var selectedLatitude by remember {
+        mutableStateOf<Double?>(null)
+    }
+
+    var selectedLongitude by remember {
+        mutableStateOf<Double?>(null)
+    }
+
+    // BOOKING VALIDATION
+    var bookingInputError by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    // DATE
+    val todayMillis = remember {
+        LocalDate.now()
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+    }
+
+    var selectedDateMillis by remember {
+        mutableLongStateOf(todayMillis)
+    }
+
+    var showDatePicker by remember {
+        mutableStateOf(false)
+    }
+
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = selectedDateMillis
+    )
+
+    LaunchedEffect(showDatePicker, selectedDateMillis) {
+        if (showDatePicker) {
+            datePickerState.selectedDateMillis = selectedDateMillis
+        }
+    }
+
+    val selectedLocalDate = remember(selectedDateMillis) {
+        Instant.ofEpochMilli(selectedDateMillis)
+            .atZone(ZoneOffset.UTC)
+            .toLocalDate()
+    }
+
+    // DURATION AND START TIME
+    var selectedDuration by remember {
+        mutableStateOf<String?>("1 Hour")
+    }
+
+    var selectedStartTime by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    // WORKER AVAILABILITY
+    val timeSlots by bookingViewModel.timeSlots.collectAsState()
+    val isLoadingSlots by bookingViewModel.isLoadingSlots.collectAsState()
+    val availabilityError by bookingViewModel.availabilityError.collectAsState()
+
+    LaunchedEffect(workerId, selectedLocalDate, selectedDuration) {
+
+        selectedStartTime = null
+
+        val durationHours = selectedDuration
+            ?.substringBefore(" ")
+            ?.toIntOrNull()
+
+        if (durationHours != null) {
+            bookingViewModel.loadAvailableTimeSlots(
+                workerId = workerId,
+                date = selectedLocalDate,
+                durationHours = durationHours
+            )
+        }
+    }
+
+    // WORKER HOURLY PAY
+    val workerHourlyPay by bookingViewModel.workerHourlyPay
+        .collectAsStateWithLifecycle()
+
+    val isLoadingHourlyPay by bookingViewModel.isLoadingHourlyPay
+        .collectAsStateWithLifecycle()
+
+    val hourlyPayError by bookingViewModel.hourlyPayError
+        .collectAsStateWithLifecycle()
+
+    LaunchedEffect(workerId) {
+        bookingViewModel.loadWorkerHourlyPay(workerId)
+    }
+
+    val recommendedFare = workerHourlyPay?.let { hourlyPay ->
+        hourlyPay * (
+                selectedDuration
+                    ?.substringBefore(" ")
+                    ?.toIntOrNull() ?: 0
+                )
+    }
+
+    var negotiatedFare by remember(recommendedFare) {
+        mutableLongStateOf(
+            recommendedFare?.toLong() ?: 0L
+        )
+    }
+
+    val negotiationStep = 1000L
+
+    // SAVED LOCATIONS AND NOMINATIM SEARCH
     val locations by bookingViewModel.locations.collectAsState()
     val isLoading by bookingViewModel.isLoading.collectAsState()
     val error by bookingViewModel.error.collectAsState()
@@ -87,30 +225,36 @@ fun BookingScreen(
     val searchResult by bookingViewModel.searchResult.collectAsState()
     val isSearching by bookingViewModel.isSearching.collectAsState()
 
-    // retrieve photo uri
+    // CAMERA PHOTO URI
     val currentEntry by navController.currentBackStackEntryAsState()
 
     val capturedPhotoUri by currentEntry
         ?.savedStateHandle
         ?.getStateFlow<Uri?>("captured_photo", null)
         ?.collectAsState(initial = null)
-        ?: remember { mutableStateOf<Uri?>(null) }
+        ?: remember {
+            mutableStateOf<Uri?>(null)
+        }
 
     val context = LocalContext.current
 
-    val photoBitmap by produceState<Bitmap?> (
+    // CONVERT PHOTO URI TO BITMAP FOR PREVIEW
+    val photoBitmap by produceState<Bitmap?>(
         initialValue = null,
         key1 = capturedPhotoUri
     ) {
         value = withContext(Dispatchers.IO) {
             capturedPhotoUri?.let { uri ->
-                context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    BitmapFactory.decodeStream(inputStream)
-                }
+                context.contentResolver
+                    .openInputStream(uri)
+                    ?.use { inputStream ->
+                        BitmapFactory.decodeStream(inputStream)
+                    }
             }
         }
     }
 
+    // CAMERA PERMISSION
     var showCameraPermissionDialog by remember {
         mutableStateOf(false)
     }
@@ -123,67 +267,73 @@ fun BookingScreen(
         }
     }
 
-    // pop up permission
-        if (showCameraPermissionDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    showCameraPermissionDialog = false
-                },
-                shape= RoundedCornerShape(20.dp),
-                title = {
-                    Text(
-                        "Camera Permission",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center
-                        )
+    if (showCameraPermissionDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showCameraPermissionDialog = false
+            },
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text(
+                    "Camera Permission",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center
                     )
-                },
-                text = {
-                    Text(
-                        "Servisin needs access to your camera so you can take a photo for your booking.",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center
-                        )
+                )
+            },
+            text = {
+                Text(
+                    "Servisin needs access to your camera so you can take a photo for your booking.",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center
                     )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            showCameraPermissionDialog = false
-                            permissionLauncher.launch(
-                                Manifest.permission.CAMERA
-                            )
-                        },
-                        modifier = Modifier
-                    ) {
-                        Text("Continue")
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCameraPermissionDialog = false
+                        permissionLauncher.launch(
+                            Manifest.permission.CAMERA
+                        )
                     }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            showCameraPermissionDialog = false
-                        }
-                    ) {
-                        Text("Cancel")
-                    }
+                ) {
+                    Text("Continue")
                 }
-            )
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showCameraPermissionDialog = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
+    // MAIN SCREEN
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(splashGradientBrush)
     ) {
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 48.dp, start = 20.dp, end = 20.dp, bottom = 20.dp)
+                .padding(
+                    top = 48.dp,
+                    start = 20.dp,
+                    end = 20.dp,
+                    bottom = 20.dp
+                )
                 .windowInsetsPadding(WindowInsets.navigationBars)
         ) {
+
             TitlePage(
                 title = "Booking Plan",
                 onClick = onBackClick
@@ -198,36 +348,30 @@ fun BookingScreen(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
+
                 item {
+
                     // DATE
                     Text(
                         text = "Date",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            color = MaterialTheme.colorScheme.primary,
-
+                            color = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
 
-                    var showDatePicker by remember {
-                        mutableStateOf(false)
-                    }
-
-                    val datePickerState = rememberDatePickerState()
-
-                    val selectedDate = datePickerState.selectedDateMillis?.let {
-                        java.text.SimpleDateFormat(
-                            "dd/MM/yyyy",
-                            java.util.Locale.getDefault()
-                        ).format(java.util.Date(it))
-                    } ?: "Select Date"
+                    val selectedDate = selectedLocalDate.format(
+                        DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                    )
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
                             .background(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                                MaterialTheme.colorScheme.surface.copy(
+                                    alpha = 0.75f
+                                ),
                                 MaterialTheme.shapes.small
                             )
                             .clickable {
@@ -239,50 +383,57 @@ fun BookingScreen(
                         Text(
                             text = selectedDate,
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)
+                                color = MaterialTheme.colorScheme.secondary.copy(
+                                    alpha = 0.8f
+                                )
                             )
                         )
                     }
 
                     if (showDatePicker) {
                         DatePickerDialog(
-                            onDismissRequest = { showDatePicker = false },
+                            onDismissRequest = {
+                                showDatePicker = false
+                            },
                             confirmButton = {
                                 TextButton(
                                     onClick = {
+                                        datePickerState.selectedDateMillis?.let {
+                                            selectedDateMillis = it
+                                        }
                                         showDatePicker = false
                                     }
-                                ) { Text("Confirm") }
+                                ) {
+                                    Text("Confirm")
+                                }
                             },
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             DatePicker(
-                                state = datePickerState,
-                                showModeToggle = false
+                                state = datePickerState
                             )
                         }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
+
                     // DURATION
-                    var selectedDuration by remember {
-                        mutableStateOf<String?>(null)
-                    }
                     val duration = listOf(
                         "1 Hour",
                         "2 Hour",
                         "3 Hour",
-                        "4 Hour",
+                        "4 Hour"
                     )
 
                     Text(
-                        "Duration",
+                        text = "Duration",
                         style = MaterialTheme.typography.headlineSmall.copy(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         ),
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
+
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -303,69 +454,88 @@ fun BookingScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     // START TIME
-                    // temporary
-                    var selectedStartTime by remember {
-                        mutableStateOf<String?>(null)
-                    }
-                    val timeAvailable = listOf(
-                        "08:00",
-                        "09:00",
-                        "10:00",
-                        "11:00",
-                        "12:00",
-                        "13:00",
-                        "14:00",
-                        "15:00"
-                    )
-
                     Text(
-                        "Start Time",
+                        text = "Start Time",
                         style = MaterialTheme.typography.headlineSmall.copy(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         ),
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        timeAvailable.forEach { time ->
-                            BookingTimeBadge(
-                                text = time,
-                                modifier = Modifier.weight(1f),
-                                isSelected = selectedStartTime == time,
-                                onClick = {
-                                    selectedStartTime = time
-                                }
+
+                    when {
+
+                        selectedDuration == null -> {
+                            Text(
+                                text = "Please select a duration first.",
+                                color = MaterialTheme.colorScheme.secondary
                             )
+                        }
+
+                        isLoadingSlots -> {
+                            Text(
+                                text = "Loading available times...",
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+
+                        availabilityError != null -> {
+                            Text(
+                                text = availabilityError
+                                    ?: "Unable to load availability.",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        timeSlots.isEmpty() -> {
+                            Text(
+                                text = "No working hours available for this date.",
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+
+                        else -> {
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                timeSlots.forEach { slot ->
+                                    BookingTimeBadge(
+                                        text = slot.startTime,
+                                        modifier = Modifier.width(75.dp),
+                                        isSelected = selectedStartTime == slot.startTime,
+                                        isEnabled = slot.isAvailable,
+                                        onClick = {
+                                            selectedStartTime = slot.startTime
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
 
                     // ADDRESS
-                    var address by remember { mutableStateOf("") }
-                    var expanded by remember { mutableStateOf(false) }
-                    var selectedLocation by remember { mutableStateOf<UserLocation?>(null) }
-                    var selectedLatitude by remember { mutableStateOf<Double?>(null) }
-                    var selectedLongitude by remember { mutableStateOf<Double?>(null) }
-
                     Text(
                         text = "Address",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
 
                     ExposedDropdownMenuBox(
                         expanded = expanded,
-                        onExpandedChange = { expanded = it }
+                        onExpandedChange = {
+                            expanded = it
+                        }
                     ) {
+
                         OutlinedTextField(
                             value = address,
                             onValueChange = { newAddress ->
+
                                 address = newAddress
                                 selectedLocation = null
                                 selectedLatitude = null
@@ -384,10 +554,12 @@ fun BookingScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .menuAnchor(
-                                    ExposedDropdownMenuAnchorType.PrimaryEditable,
+                                    ExposedDropdownMenuAnchorType.PrimaryEditable
                                 ),
                             trailingIcon = {
-                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                    expanded = expanded
+                                )
                             },
                             shape = MaterialTheme.shapes.small,
                             singleLine = true,
@@ -395,26 +567,37 @@ fun BookingScreen(
                                 color = MaterialTheme.colorScheme.secondary
                             ),
                             colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                                focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+                                unfocusedContainerColor =
+                                    MaterialTheme.colorScheme.surface.copy(
+                                        alpha = 0.75f
+                                    ),
+                                focusedContainerColor =
+                                    MaterialTheme.colorScheme.surface.copy(
+                                        alpha = 0.75f
+                                    )
                             )
                         )
 
                         ExposedDropdownMenu(
                             expanded = expanded,
-                            onDismissRequest = { expanded = false },
+                            onDismissRequest = {
+                                expanded = false
+                            },
                             modifier = Modifier
                                 .heightIn(max = 200.dp)
                                 .background(
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+                                    MaterialTheme.colorScheme.surface.copy(
+                                        alpha = 0.75f
+                                    )
                                 )
                         ) {
+
                             if (isSearching) {
                                 DropdownMenuItem(
                                     text = {
                                         Text(
                                             "Searching Address...",
-                                            color = MaterialTheme.colorScheme.primary,
+                                            color = MaterialTheme.colorScheme.primary
                                         )
                                     },
                                     onClick = {},
@@ -422,8 +605,9 @@ fun BookingScreen(
                                 )
                             }
 
-                            // search result nominatim
+                            // NOMINATIM SEARCH RESULT
                             searchResult?.let { result ->
+
                                 DropdownMenuItem(
                                     text = {
                                         Column {
@@ -452,6 +636,7 @@ fun BookingScreen(
                                 )
                             }
 
+                            // SAVED LOCATIONS
                             if (locations.isNotEmpty()) {
                                 DropdownMenuItem(
                                     text = {
@@ -468,8 +653,13 @@ fun BookingScreen(
 
                             locations
                                 .filter {
-                                    it.name.contains(address, ignoreCase = true) ||
-                                            it.address.contains(address, ignoreCase = true)
+                                    it.name.contains(
+                                        address,
+                                        ignoreCase = true
+                                    ) || it.address.contains(
+                                        address,
+                                        ignoreCase = true
+                                    )
                                 }
                                 .forEach { location ->
 
@@ -479,7 +669,7 @@ fun BookingScreen(
                                                 Text(
                                                     text = location.name,
                                                     style = MaterialTheme.typography.titleMedium,
-                                                    color = MaterialTheme.colorScheme.primary,
+                                                    color = MaterialTheme.colorScheme.primary
                                                 )
 
                                                 Text(
@@ -492,6 +682,8 @@ fun BookingScreen(
                                         onClick = {
                                             selectedLocation = location
                                             address = location.address
+                                            selectedLatitude = null
+                                            selectedLongitude = null
                                             expanded = false
                                         }
                                     )
@@ -499,15 +691,13 @@ fun BookingScreen(
                         }
                     }
 
-
-                    // PHOTO
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    // PHOTO
                     Text(
                         text = "Photo",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            color = MaterialTheme.colorScheme.primary,
-
+                            color = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
@@ -515,12 +705,15 @@ fun BookingScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(100.dp)
+                            .height(56.dp)
                             .background(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                                MaterialTheme.colorScheme.surface.copy(
+                                    alpha = 0.75f
+                                ),
                                 MaterialTheme.shapes.small
                             )
                             .clickable {
+
                                 val permissionGranted =
                                     ContextCompat.checkSelfPermission(
                                         context,
@@ -535,42 +728,161 @@ fun BookingScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
+
                         if (photoBitmap != null) {
                             Text(
-                                text = capturedPhotoUri?.lastPathSegment ?: "Photo selected",
+                                text = capturedPhotoUri?.lastPathSegment
+                                    ?: "Photo selected",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.secondary
                             )
-                        }
-                        else {
+                        } else {
                             Text(
                                 text = "Add Photo",
                                 style = MaterialTheme.typography.headlineSmall.copy(
-                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
+                                    color = MaterialTheme.colorScheme.secondary.copy(
+                                        alpha = 0.7f
+                                    )
                                 )
                             )
                         }
                     }
 
-                    // NOTES
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    var writtenNotes by remember {
-                        mutableStateOf("")
+                    // PRICE NEGOTIATION
+                    Text(
+                        text = "Price Negotiation",
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            color = MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+
+                    if (recommendedFare != null) {
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    color = MaterialTheme.colorScheme.surface.copy(
+                                        alpha = 0.75f
+                                    ),
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+
+                                // DECREASE BUTTON
+                                Box(
+                                    modifier = Modifier
+                                        .width(40.dp)
+                                        .height(40.dp)
+                                        .background(
+                                            color = MaterialTheme.colorScheme.primary.copy(
+                                                alpha = 0.12f
+                                            ),
+                                            shape = RoundedCornerShape(50)
+                                        )
+                                        .clickable {
+                                            negotiatedFare =
+                                                (negotiatedFare - negotiationStep)
+                                                    .coerceAtLeast(0L)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "-",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                // CURRENT OFFER
+                                Text(
+                                    text = "Rp. ${
+                                        NumberFormat.getNumberInstance(
+                                            Locale("id", "ID")
+                                        ).format(negotiatedFare)
+                                    }",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+
+                                // INCREASE BUTTON
+                                Box(
+                                    modifier = Modifier
+                                        .width(40.dp)
+                                        .height(40.dp)
+                                        .background(
+                                            color = MaterialTheme.colorScheme.primary.copy(
+                                                alpha = 0.12f
+                                            ),
+                                            shape = RoundedCornerShape(50)
+                                        )
+                                        .clickable {
+                                            negotiatedFare += negotiationStep
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "+",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = "Recommended fare: Rp. ${
+                                    NumberFormat.getNumberInstance(
+                                        Locale("id", "ID")
+                                    ).format(recommendedFare)
+                                }",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+
+                    } else {
+
+                        Text(
+                            text = if (isLoadingHourlyPay) {
+                                "Loading recommended fare..."
+                            } else {
+                                hourlyPayError ?: "Worker's hourly pay is unavailable."
+                            },
+                            color = MaterialTheme.colorScheme.secondary
+                        )
                     }
 
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // NOTES
                     Text(
                         text = "Notes",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            color = MaterialTheme.colorScheme.primary,
-
+                            color = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
 
                     OutlinedTextField(
                         value = writtenNotes,
-                        onValueChange = { writtenNotes = it },
+                        onValueChange = {
+                            writtenNotes = it
+                        },
                         placeholder = {
                             Text(
                                 text = "Add notes",
@@ -584,9 +896,14 @@ fun BookingScreen(
                         shape = MaterialTheme.shapes.small,
                         textStyle = MaterialTheme.typography.headlineSmall,
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-
+                            unfocusedContainerColor =
+                                MaterialTheme.colorScheme.surface.copy(
+                                    alpha = 0.75f
+                                ),
+                            focusedContainerColor =
+                                MaterialTheme.colorScheme.surface.copy(
+                                    alpha = 0.75f
+                                ),
                             unfocusedTextColor = MaterialTheme.colorScheme.secondary,
                             focusedTextColor = MaterialTheme.colorScheme.secondary
                         )
@@ -596,10 +913,67 @@ fun BookingScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            AppButton(
+            // CONTINUE TO ORDER DETAIL
+            InsertBooking(
                 text = "Pesan Sekarang",
-                onClick = onOrderClick
+                enabled = true,
+                onClick = {
+
+                    val durationHours = selectedDuration
+                        ?.substringBefore(" ")
+                        ?.toIntOrNull()
+
+                    when {
+
+                        selectedStartTime == null -> {
+                            bookingInputError =
+                                "Please select a starting time."
+                        }
+
+                        durationHours == null -> {
+                            bookingInputError =
+                                "Please select a valid duration."
+                        }
+
+                        recommendedFare == null -> {
+                            bookingInputError =
+                                "Worker's hourly pay is not available yet."
+                        }
+
+                        address.isBlank() -> {
+                            bookingInputError =
+                                "Please enter your address."
+                        }
+
+                        else -> {
+
+                            bookingInputError = null
+
+                            val bookingDraft = BookingDraft(
+                                workerId = workerId,
+                                bookingDate = selectedLocalDate.toString(),
+                                startTime = selectedStartTime!!,
+                                durationHours = durationHours,
+                                negotiatedFare = negotiatedFare,
+                                address = address,
+                                notes = writtenNotes,
+                                photoUrl = null
+                            )
+
+                            onOrderClick(bookingDraft)
+                        }
+                    }
+                }
             )
+
+            bookingInputError?.let { errorMessage ->
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
         }
     }
 }

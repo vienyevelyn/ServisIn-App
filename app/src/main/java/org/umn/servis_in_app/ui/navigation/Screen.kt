@@ -15,7 +15,9 @@ sealed class Screen(val route: String) {
         fun createRoute(workerId: String) = "WorkerProfile/$workerId"
     }
 
-    object Booking : Screen("Booking")
+    object Booking : Screen("Booking/{workerId}") {
+        fun createRoute(workerId: String) = "booking/$workerId"
+    }
 
     object Order : Screen("Order")
 
