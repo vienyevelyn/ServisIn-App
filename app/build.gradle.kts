@@ -83,4 +83,7 @@ dependencies {
         implementation("androidx.datastore:datastore-preferences:1.3.0") //
         // Keep your existing Supabase & kotlinx.serialization dependencies
 
+    // For location
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }

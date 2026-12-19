@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.umn.servis_in_project.data.UserSessionStore
+import org.umn.servis_in_project.data.remote.dto.UserLocationDto
 import org.umn.servis_in_project.data.remote.dto.UserProfileDto
 import org.umn.servis_in_project.di.SupabaseModule
 
@@ -123,5 +124,38 @@ class AuthRepository(
     suspend fun signOut(): Result<Unit> = runCatching {
         auth.signOut()
         sessionStore.clear()
+    }
+
+    suspend fun getCurrentUserLocation(): Result<UserLocationDto?> =
+        runCatching {
+            val user = auth.currentUserOrNull()
+                ?: error("No active user session")
+
+            supabase.from("userLocations")
+                .select {
+                    filter {
+                        eq("user_id", user.id)
+                    }
+                }
+                .decodeSingleOrNull<UserLocationDto>()
+        }
+
+    suspend fun updateUserLocation(
+        latitude: Double,
+        longitude: Double,
+        address: String,
+        locationName: String
+    ): Result<Unit> = runCatching {
+        val user = auth.currentUserOrNull() ?: error("No active user")
+
+        supabase.from("userLocations").upsert(
+            buildJsonObject {
+                put("user_id", user.id)
+                put("latitude", latitude)
+                put("longitude", longitude)
+                put("address", address)
+                put("name", locationName)
+            }
+        )
     }
 }

@@ -53,14 +53,18 @@ class HomeViewModel(
         }
     }
 
-    fun updateLocationName(locationName: String) {
-        if (locationName.isNotBlank()) {
-            _uiState.update { it.copy(locationName = locationName.trim()) }
-        }
-    }
+    fun loadLocationName() {
+        viewModelScope.launch {
+            val result = authRepository.getCurrentUserLocation()
 
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
+            result.onSuccess { location ->
+                _uiState.update {
+                    it.copy(
+                        locationName = location?.name ?: ""
+                    )
+                }
+            }
+        }
     }
 
     fun signOut(onSuccess: () -> Unit) {

@@ -68,6 +68,7 @@ fun HomeRoute(
 
     LaunchedEffect(Unit) {
         viewModel.loadHomeData()
+        viewModel.loadLocationName()
     }
 
     HomeScreen(
