@@ -43,12 +43,16 @@ import org.umn.servis_in_project.ui.theme.Servis_In_ProjectTheme
 import org.umn.servis_in_project.ui.theme.mainGradientBrush
 import org.umn.servis_in_project.viewmodel.Category.CategoryViewModel
 
+import androidx.compose.ui.platform.LocalContext
+// ...
+
 @Composable
 fun CategoryRoute(
     onBackClick: () -> Unit = {},
-    onNavigateToWorkersByCategory: (Int?) -> Unit = {},
-    viewModel: CategoryViewModel = viewModel(factory = CategoryViewModel.factory())
+    onNavigateToWorkersByCategory: (Int?) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val viewModel: CategoryViewModel = viewModel(factory = CategoryViewModel.factory(context))
     val uiState by viewModel.uiState.collectAsState()
 
     CategoryScreen(

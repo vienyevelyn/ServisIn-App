@@ -144,7 +144,8 @@ class AuthRepository(
         latitude: Double,
         longitude: Double,
         address: String,
-        locationName: String
+        locationName: String,
+        detail: String? = null
     ): Result<Unit> = runCatching {
         val user = auth.currentUserOrNull() ?: error("No active user")
 
@@ -155,6 +156,7 @@ class AuthRepository(
                 put("longitude", longitude)
                 put("address", address)
                 put("name", locationName)
+                 if (!detail.isNullOrBlank()) put("detail", detail.trim())
             }
         )
     }

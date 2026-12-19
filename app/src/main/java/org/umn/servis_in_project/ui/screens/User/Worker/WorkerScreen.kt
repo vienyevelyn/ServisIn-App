@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,12 +88,13 @@ private val StarEmpty = Color(0xFFBDBDBD)
 fun WorkerRoute(
     categoryId: Int?,
     onBackClick: () -> Unit = {},
-    onWorkerClick: (WorkerUiItem) -> Unit = {},
-    viewModel: WorkerViewModel = viewModel(
-        key = "workers_${categoryId ?: -1}",
-        factory = WorkerViewModel.factory(categoryId)
-    )
+    onWorkerClick: (WorkerUiItem) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val viewModel: WorkerViewModel = viewModel(
+        key = "workers_${categoryId ?: -1}",
+        factory = WorkerViewModel.factory(context, categoryId)
+    )
     val uiState by viewModel.uiState.collectAsState()
 
     WorkerScreen(
@@ -130,6 +132,8 @@ fun WorkerScreen(
         }
     }
 
+    val isOfflineCacheBanner = errorMessage == "MODE_OFFLINE"
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -164,7 +168,7 @@ fun WorkerScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             when {
-                isLoading -> {
+                isLoading && displayedWorkers.isEmpty() -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -175,7 +179,7 @@ fun WorkerScreen(
                     }
                 }
 
-                errorMessage != null -> {
+                errorMessage != null && !isOfflineCacheBanner && displayedWorkers.isEmpty() -> {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -223,6 +227,16 @@ fun WorkerScreen(
                 }
 
                 else -> {
+                    if (isOfflineCacheBanner) {
+                        Text(
+                            text = "Mode offline — menampilkan data tersimpan",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.secondary
+                            ),
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier

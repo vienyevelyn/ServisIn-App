@@ -38,19 +38,40 @@ fun AppNavGraph(
 ) {
     val sessionState by sessionViewModel.sessionState.collectAsState()
     val isWorkerMode by sessionViewModel.isWorkerMode.collectAsState()
+    val requiresLocationSetup by sessionViewModel.requiresLocationSetup.collectAsState()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    LaunchedEffect(sessionState, isWorkerMode, currentRoute) {
+    LaunchedEffect(
+        sessionState,
+        isWorkerMode,
+        requiresLocationSetup,
+        currentRoute
+    ) {
+        if (currentRoute == null) return@LaunchedEffect
+
         when (val state = sessionState) {
-            is AuthSessionState.Loading -> Unit
+            is AuthSessionState.Loading -> {
+                val isAuthOrSetupRoute = currentRoute == SESSION_SPLASH_ROUTE ||
+                        currentRoute == Screen.Onboarding.route ||
+                        currentRoute == Screen.Login.route ||
+                        currentRoute == Screen.Signup.route ||
+                        currentRoute == Screen.WorkerLogin.route ||
+                        currentRoute == Screen.LocationPick.route
+
+                if (!isAuthOrSetupRoute) {
+                    navController.navigate(SESSION_SPLASH_ROUTE) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
 
             is AuthSessionState.Unauthenticated -> {
                 val isAllowedWithoutSession =
                     currentRoute == Screen.Onboarding.route ||
                             currentRoute == Screen.Login.route ||
                             currentRoute == Screen.Signup.route ||
-                            currentRoute == Screen.LocationPick.route ||
                             currentRoute == Screen.WorkerLogin.route ||
                             (isWorkerMode && currentRoute == Screen.WorkerHome.route)
 
@@ -63,23 +84,36 @@ fun AppNavGraph(
             }
 
             is AuthSessionState.Authenticated -> {
-                if (isWorkerMode && currentRoute == Screen.WorkerHome.route) {
+                // Wait until we know whether location exists (unless setup was explicitly requested)
+                if (state.hasLocation == null && !requiresLocationSetup) {
                     return@LaunchedEffect
                 }
 
-                val targetHome = if (state.profile.userRole.equals("worker", ignoreCase = true)) {
+                val mustPickLocation = requiresLocationSetup || state.hasLocation == false
+                if (mustPickLocation) {
+                    if (currentRoute != Screen.LocationPick.route) {
+                        navController.navigate(Screen.LocationPick.route) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                    return@LaunchedEffect
+                }
+
+                val targetHome = if (isWorkerMode || state.profile.userRole.equals("worker", ignoreCase = true)) {
                     Screen.WorkerHome.route
                 } else {
                     Screen.Home.route
                 }
 
-                val isStillOnAuthOrSplash = currentRoute == SESSION_SPLASH_ROUTE ||
+                val isOnAuthOrSetup = currentRoute == SESSION_SPLASH_ROUTE ||
                         currentRoute == Screen.Onboarding.route ||
                         currentRoute == Screen.Login.route ||
                         currentRoute == Screen.Signup.route ||
-                        currentRoute == Screen.WorkerLogin.route
+                        currentRoute == Screen.WorkerLogin.route ||
+                        currentRoute == Screen.LocationPick.route
 
-                if (isStillOnAuthOrSplash) {
+                if (isOnAuthOrSetup && currentRoute != targetHome) {
                     navController.navigate(targetHome) {
                         popUpTo(navController.graph.id) { inclusive = true }
                         launchSingleTop = true
@@ -117,11 +151,12 @@ fun AppNavGraph(
         composable(route = Screen.Login.route) {
             LoginRoute(
                 onLoginSuccess = {
-                    sessionViewModel.refreshProfile(forceRefresh = true)
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(navController.graph.id) { inclusive = true }
+                    sessionViewModel.resetHomeSession()
+                    navController.navigate(SESSION_SPLASH_ROUTE) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
                         launchSingleTop = true
                     }
+                    sessionViewModel.refreshProfile(forceRefresh = true)
                 },
                 onNavigateToRegister = {
                     navController.navigate(Screen.Signup.route) {
@@ -140,10 +175,12 @@ fun AppNavGraph(
             WorkerLoginScreen(
                 onLoginSuccess = {
                     sessionViewModel.enterWorkerMode()
-                    navController.navigate(Screen.WorkerHome.route) {
+                    sessionViewModel.resetHomeSession()
+                    navController.navigate(SESSION_SPLASH_ROUTE) {
                         popUpTo(Screen.WorkerLogin.route) { inclusive = true }
                         launchSingleTop = true
                     }
+                    sessionViewModel.refreshProfile(forceRefresh = true)
                 },
                 onNavigatetoUser = {
                     sessionViewModel.exitWorkerMode()
@@ -162,6 +199,9 @@ fun AppNavGraph(
         }
 
         composable(route = Screen.WorkerHome.route) {
+            LaunchedEffect(Unit) {
+                sessionViewModel.markHomeSessionStarted()
+            }
             WorkerHomeScreen(
                 onExitClick = {
                     sessionViewModel.exitWorkerMode()
@@ -176,10 +216,9 @@ fun AppNavGraph(
         composable(route = Screen.Signup.route) {
             SignupRoute(
                 onSignupSuccess = {
+                    sessionViewModel.markLocationSetupRequired()
                     navController.navigate(Screen.LocationPick.route) {
-                        popUpTo(Screen.Signup.route) {
-                            inclusive = true
-                        }
+                        popUpTo(navController.graph.id) { inclusive = true }
                         launchSingleTop = true
                     }
                 },
@@ -190,6 +229,9 @@ fun AppNavGraph(
         }
 
         composable(route = Screen.Home.route) {
+            LaunchedEffect(Unit) {
+                sessionViewModel.markHomeSessionStarted()
+            }
             HomeRoute(
                 onNavigateToCategory = {
                     navController.navigate(Screen.Category.route) {
@@ -198,6 +240,11 @@ fun AppNavGraph(
                 },
                 onNavigateToWorkersByCategory = { categoryId ->
                     navController.navigate(Screen.WorkersByCategory.createRoute(categoryId)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToLocation = {
+                    navController.navigate(Screen.LocationPick.route) {
                         launchSingleTop = true
                     }
                 },
@@ -239,20 +286,17 @@ fun AppNavGraph(
 
         composable(route = Screen.LocationPick.route) {
             LocationRoute(
-                onBackClick = { navController.popBackStack() },
-                onConfirmLocation = {
-                    sessionViewModel.refreshProfile(forceRefresh = true)
-
-                    val state = sessionViewModel.sessionState.value
-                    val isWorker = (state as? AuthSessionState.Authenticated)
-                        ?.profile?.userRole.equals("worker", ignoreCase = true)
-
-                    val targetHome = if (isWorker) Screen.WorkerHome.route else Screen.Home.route
-
-                    navController.navigate(targetHome) {
-                        popUpTo(0) { inclusive = true }
-                        launchSingleTop = true
+                onBackClick = {
+                    val authed = sessionState as? AuthSessionState.Authenticated
+                    if (!requiresLocationSetup && authed?.hasLocation == true) {
+                        navController.popBackStack()
+                    } else {
+                        sessionViewModel.signOut()
                     }
+                },
+                onConfirmLocation = {
+                    sessionViewModel.clearLocationSetupRequired()
+                    sessionViewModel.refreshProfile(forceRefresh = true)
                 }
             )
         }
