@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -20,6 +21,7 @@ import androidx.navigation.navArgument
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.umn.servis_in_project.data.UserSessionStore
+import org.umn.servis_in_project.data.local.ServisInDatabase
 import org.umn.servis_in_project.data.model.BookingDraft
 import org.umn.servis_in_project.data.repository.OrderRepository
 import org.umn.servis_in_project.di.SupabaseModule
@@ -414,17 +416,23 @@ fun AppNavGraph(
             val bookingId = backStackEntry.arguments?.getInt("bookingId")
 
             if (bookingId != null) {
+                val context = LocalContext.current
                 val orderEntry = remember(backStackEntry) {
                     navController.getBackStackEntry(Screen.Order.route)
                 }
                 val orderViewModel: OrderViewModel = viewModel(
                     viewModelStoreOwner = orderEntry,
-                    factory = OrderViewModelFactory(OrderRepository(SupabaseModule.client))
+                    factory = OrderViewModelFactory(
+                        OrderRepository(
+                            supabase = SupabaseModule.client,
+                            orderCacheDao = ServisInDatabase.getInstance(context.applicationContext).orderCacheDao()
+                        )
+                    )
                 )
                 val orderState by orderViewModel.uiState.collectAsState()
 
                 LaunchedEffect(Unit) {
-                    if (orderState.bookings.isEmpty()) orderViewModel.loadBookings()
+                    if (orderState.bookings.isEmpty()) orderViewModel.loadBookings(context)
                 }
 
                 OrderDetailHistoryScreen(

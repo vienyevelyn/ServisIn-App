@@ -6,9 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import org.umn.servis_in_project.data.local.dao.CategoryDao
+import org.umn.servis_in_project.data.local.dao.OrderCacheDao
 import org.umn.servis_in_project.data.local.dao.PromoCodeDao
 import org.umn.servis_in_project.data.local.dao.WorkerCacheDao
+import org.umn.servis_in_project.data.local.entity.CachedOrderEntity
 import org.umn.servis_in_project.data.local.entity.CategoryEntity
+import org.umn.servis_in_project.data.local.entity.PendingBookingEntity
 import org.umn.servis_in_project.data.local.entity.PromoCodeEntity
 import org.umn.servis_in_project.data.local.entity.WorkerCacheEntity
 import org.umn.servis_in_project.data.local.entity.WorkerConverters
@@ -16,9 +19,11 @@ import org.umn.servis_in_project.data.local.entity.WorkerConverters
     entities = [
         CategoryEntity::class,
         PromoCodeEntity::class,
-        WorkerCacheEntity::class
+        WorkerCacheEntity::class,
+        CachedOrderEntity::class,
+        PendingBookingEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(WorkerConverters::class)
@@ -26,6 +31,7 @@ abstract class ServisInDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun promoCodeDao(): PromoCodeDao
     abstract fun workerCacheDao(): WorkerCacheDao
+    abstract fun orderCacheDao(): OrderCacheDao
 
     companion object {
         @Volatile

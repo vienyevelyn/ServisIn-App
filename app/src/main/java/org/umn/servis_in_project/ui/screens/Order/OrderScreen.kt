@@ -26,9 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import org.umn.servis_in_project.data.local.ServisInDatabase
 import org.umn.servis_in_project.ui.component.TitlePage
 import org.umn.servis_in_project.ui.theme.Servis_In_ProjectTheme
 import org.umn.servis_in_project.ui.theme.splashGradientBrush
@@ -139,19 +141,25 @@ fun OrderItem(
 
 @Composable
 fun OrderScreen(
-    viewModel: OrderViewModel = viewModel(
-        factory = OrderViewModelFactory(OrderRepository(SupabaseModule.client))
-    ),
     onBackClick: () -> Unit = {},
     onDetailsClick: (bookingId: Int) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val viewModel: OrderViewModel = viewModel(
+        factory = OrderViewModelFactory(
+            OrderRepository(
+                supabase = SupabaseModule.client,
+                orderCacheDao = ServisInDatabase.getInstance(context.applicationContext).orderCacheDao()
+            )
+        )
+    )
     // 0 = Upcoming, 1 = History
     var selectedTab by remember { mutableIntStateOf(0) }
 
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(Unit) {
-        viewModel.loadBookings()
+        viewModel.loadBookings(context)
     }
 
     val today = java.time.LocalDate.now().toString()

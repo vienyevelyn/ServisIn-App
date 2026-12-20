@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.umn.servis_in_project.data.UserSessionStore
+import org.umn.servis_in_project.data.local.ServisInDatabase
+import org.umn.servis_in_project.data.local.entity.PendingBookingEntity
 import org.umn.servis_in_project.data.model.BookingInsertDto
 import org.umn.servis_in_project.data.model.GeocodingResult
 import org.umn.servis_in_project.data.model.PaymentInfo
@@ -23,7 +26,12 @@ import org.umn.servis_in_project.data.remote.NominatimService
 import org.umn.servis_in_project.data.repository.BookingRepository
 import org.umn.servis_in_project.data.repository.LocationRepository
 import org.umn.servis_in_project.data.repository.TimeSlot
+import org.umn.servis_in_project.data.work.BookingSyncWorker
 import org.umn.servis_in_project.di.SupabaseModule
+import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -101,13 +109,21 @@ class BookingViewModel : ViewModel() {
                         _timeSlots.value = slots
                     }
                     .onFailure { exception ->
-                        _availabilityError.value =
-                            exception.message ?: "Failed to load available times."
+                        if (isNetworkError(exception)) {
+                            _timeSlots.value = offlineFallbackSlots(durationHours)
+                        } else {
+                            _availabilityError.value =
+                                exception.message ?: "Failed to load available times."
+                        }
                     }
 
             } catch (e: Exception) {
-                _availabilityError.value =
-                    e.message ?: "Something went wrong while loading available times."
+                if (isNetworkError(e)) {
+                    _timeSlots.value = offlineFallbackSlots(durationHours)
+                } else {
+                    _availabilityError.value =
+                        e.message ?: "Something went wrong while loading available times."
+                }
             } finally {
                 _isLoadingSlots.value = false
             }
@@ -206,9 +222,13 @@ class BookingViewModel : ViewModel() {
             _bookingSubmissionError.value = null
             _bookingSubmitted.value = false
 
+            val userId = SupabaseModule.client.auth.currentUserOrNull()?.id
+                ?: UserSessionStore.profile.value?.userId
+
             try {
-                val userId = SupabaseModule.client.auth.currentUserOrNull()?.id
-                    ?: throw Exception("Please log in before making a booking.")
+                if (userId == null) {
+                    throw IllegalArgumentException("Please log in before making a booking.")
+                }
 
                 require(durationHours in 1..4) {
                     "Invalid booking duration."
@@ -305,16 +325,54 @@ class BookingViewModel : ViewModel() {
                 // STEP 5: Everything succeeded
                 _bookingSubmitted.value = true
 
+            } catch (e: IllegalArgumentException) {
+                _bookingSubmissionError.value = e.message ?: "Invalid booking details."
             } catch (e: Exception) {
-                Log.e(
-                    "BookingSubmit",
-                    "Booking submission failed",
-                    e
-                )
+                if (userId != null && isNetworkError(e)) {
+                    Log.w("BookingSubmit", "Offline detected; queuing booking locally", e)
+                    val start = LocalTime.parse(startTime)
+                    val endTime = start.plusHours(durationHours.toLong())
+                        .format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+                    val db = ServisInDatabase.getInstance(context.applicationContext)
+                    val workerName = withContext(Dispatchers.IO) {
+                        db.workerCacheDao().getWorkerById(workerId)?.name ?: "Worker #$workerId"
+                    }
+                    val maxPayable = PaymentInfo(negotiatedFare).total
+                    withContext(Dispatchers.IO) {
+                        db.orderCacheDao().insertPendingBooking(
+                            PendingBookingEntity(
+                                userId = userId,
+                                workerId = workerId,
+                                workerName = workerName,
+                                bookingDate = bookingDate.toString(),
+                                startTime = startTime,
+                                endTime = endTime,
+                                durationHours = durationHours,
+                                negotiatedFare = negotiatedFare,
+                                totalPrice = maxPayable.toDouble(),
+                                finalAmount = finalAmount,
+                                paymentMethod = paymentMethod,
+                                promoId = promoId,
+                                address = address,
+                                latitude = latitude,
+                                longitude = longitude,
+                                photoUriString = photoUri?.toString(),
+                                syncStatus = PendingBookingEntity.SYNC_STATUS_QUEUED
+                            )
+                        )
+                    }
+                    BookingSyncWorker.enqueue(context.applicationContext)
+                    _bookingSubmitted.value = true
+                } else {
+                    Log.e(
+                        "BookingSubmit",
+                        "Booking submission failed",
+                        e
+                    )
 
-                _bookingSubmissionError.value =
-                    e.message ?: "Failed to submit booking."
-
+                    _bookingSubmissionError.value =
+                        e.message ?: "Failed to submit booking."
+                }
             } finally {
                 _isSubmittingBooking.value = false
             }
@@ -330,5 +388,48 @@ class BookingViewModel : ViewModel() {
             .openInputStream(uri)
             ?.use { it.readBytes() }
             ?: throw Exception("Unable to read selected photo.")
+    }
+
+    private fun isNetworkError(throwable: Throwable): Boolean {
+        var current: Throwable? = throwable
+        while (current != null) {
+            if (current is UnknownHostException ||
+                current is ConnectException ||
+                current is SocketTimeoutException ||
+                current is IOException
+            ) {
+                return true
+            }
+            val msg = current.message?.lowercase().orEmpty()
+            if ("unable to resolve host" in msg ||
+                "failed to connect" in msg ||
+                "network" in msg ||
+                "timeout" in msg ||
+                "no address associated" in msg
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
+    }
+
+    private fun offlineFallbackSlots(durationHours: Int): List<TimeSlot> {
+        val slots = mutableListOf<TimeSlot>()
+        val workEnd = LocalTime.of(17, 0)
+        var current = LocalTime.of(8, 0)
+        while (true) {
+            val end = current.plusHours(durationHours.toLong())
+            if (end.isAfter(workEnd)) break
+            slots.add(
+                TimeSlot(
+                    startTime = current.toString().take(5),
+                    endTime = end.toString().take(5),
+                    isAvailable = true
+                )
+            )
+            current = current.plusHours(1)
+        }
+        return slots
     }
 }

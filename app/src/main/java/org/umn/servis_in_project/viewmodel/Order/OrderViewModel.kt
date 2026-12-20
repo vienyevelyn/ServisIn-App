@@ -1,5 +1,6 @@
 package org.umn.servis_in_project.viewmodel.Order
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.umn.servis_in_project.data.model.BookingWithWorker
 import org.umn.servis_in_project.data.repository.OrderRepository
+import org.umn.servis_in_project.data.work.BookingSyncWorker
 
 data class OrderUiState(
     val bookings: List<BookingWithWorker> = emptyList(),
@@ -23,12 +25,16 @@ class OrderViewModel(
     private val _uiState = MutableStateFlow(OrderUiState())
     val uiState: StateFlow<OrderUiState> = _uiState.asStateFlow()
 
-    fun loadBookings() {
+    fun loadBookings(context: Context? = null) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 isLoading = true,
                 error = null
             )
+
+            if (context != null) {
+                BookingSyncWorker.syncPendingBookings(context.applicationContext)
+            }
 
             val result = repository.getMyBookingsWithWorkers()
 

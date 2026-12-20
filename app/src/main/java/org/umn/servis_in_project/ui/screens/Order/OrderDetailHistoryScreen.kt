@@ -30,10 +30,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.umn.servis_in_project.data.local.ServisInDatabase
 import org.umn.servis_in_project.data.remote.dto.BookingScheduleDto
 import org.umn.servis_in_project.data.model.BookingWithWorker
 import org.umn.servis_in_project.data.model.PaymentInfo
@@ -61,15 +63,19 @@ fun OrderDetailHistoryScreen(
     booking: BookingWithWorker?,
     isBookingLoading: Boolean = false,
     bookingError: String? = null,
-    viewModel: OrderDetailHistoryViewModel = viewModel(
-        key = "order_detail_history_$bookingId",
-        factory = OrderDetailHistoryViewModelFactory(
-            OrderRepository(SupabaseModule.client),
-            bookingId
-        )
-    ),
     onBackClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val viewModel: OrderDetailHistoryViewModel = viewModel(
+        key = "order_detail_history_$bookingId",
+        factory = OrderDetailHistoryViewModelFactory(
+            OrderRepository(
+                supabase = SupabaseModule.client,
+                orderCacheDao = ServisInDatabase.getInstance(context.applicationContext).orderCacheDao()
+            ),
+            bookingId
+        )
+    )
     val paymentState by viewModel.uiState.collectAsState()
 
     Box(
