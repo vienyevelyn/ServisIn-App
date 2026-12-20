@@ -12,14 +12,13 @@ import org.umn.servis_in_project.data.local.entity.CategoryEntity
 import org.umn.servis_in_project.data.local.entity.PromoCodeEntity
 import org.umn.servis_in_project.data.local.entity.WorkerCacheEntity
 import org.umn.servis_in_project.data.local.entity.WorkerConverters
-
 @Database(
     entities = [
         CategoryEntity::class,
         PromoCodeEntity::class,
         WorkerCacheEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(WorkerConverters::class)

@@ -36,4 +36,16 @@ interface WorkerCacheDao {
         clearByCategory(categoryId)
         upsertAll(items)
     }
+
+    @Transaction
+    suspend fun replaceCategory(categoryId: Int?, items: List<WorkerCacheEntity>) {
+        if (categoryId == null) {
+            clearAll()
+        } else {
+            clearByCategory(categoryId)
+        }
+        if (items.isNotEmpty()) {
+            upsertAll(items)
+        }
+    }
 }

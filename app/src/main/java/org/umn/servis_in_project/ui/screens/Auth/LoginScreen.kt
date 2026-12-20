@@ -43,9 +43,12 @@ import org.umn.servis_in_project.ui.theme.Servis_In_ProjectTheme
 import org.umn.servis_in_project.ui.theme.splashGradientBrush
 import org.umn.servis_in_project.viewmodel.Auth.LoginUiState
 import org.umn.servis_in_project.viewmodel.Auth.LoginViewModel
+import org.umn.servis_in_project.viewmodel.Auth.SessionViewModel
+
 
 @Composable
 fun LoginRoute(
+    sessionViewModel: SessionViewModel,
     onLoginSuccess: () -> Unit = {},
     onNavigateToRegister: () -> Unit = {},
     onNavigatetoWorker: () -> Unit = {},
@@ -56,7 +59,13 @@ fun LoginRoute(
         uiState = viewModel.uiState,
         onIdentifierChanged = viewModel::onIdentifierChanged,
         onPasswordChanged = viewModel::onPasswordChanged,
-        onLoginClick = { viewModel.login(onSuccess = onLoginSuccess) },
+        onLoginClick = {
+            viewModel.login(
+                onBeforeSignIn = { sessionViewModel.beginWorkerLoginVerification() },
+                onVerificationFinished = { ok -> sessionViewModel.endWorkerLoginVerification(ok) },
+                onSuccess = onLoginSuccess
+            )
+        },
         onNavigateToRegister = onNavigateToRegister,
         onNavigatetoWorker = onNavigatetoWorker,
         modifier = modifier

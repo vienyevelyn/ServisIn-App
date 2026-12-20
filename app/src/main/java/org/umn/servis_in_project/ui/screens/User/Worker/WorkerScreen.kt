@@ -69,16 +69,17 @@ data class WorkerUiItem(
     val skills: List<String>,
     val rating: Float,
     val categoryId: Int? = null,
+    val areaNames: List<String> = emptyList(),
     @DrawableRes val pictureRes: Int? = null
 )
 
 private val sampleWorkers = listOf(
-    WorkerUiItem(1, "Budi Santoso", listOf("Cuci AC", "Isi Freon", "Bongkar Pasang"), 4.8f),
-    WorkerUiItem(2, "Rina Wijaya", listOf("Deep Clean", "Sanitasi"), 4.5f),
-    WorkerUiItem(3, "Agus Pratama", listOf("Kelistrikan", "Panel MCB", "Lampu"), 5.0f),
-    WorkerUiItem(4, "Dian Kusuma", listOf("Pipa Bocor", "Kran & Wastafel"), 4.2f),
-    WorkerUiItem(5, "Hendra Saputra", listOf("Renovasi", "Keramik", "Cat Dinding"), 4.9f),
-    WorkerUiItem(6, "Siti Nurhaliza", listOf("Kulkas", "Mesin Cuci"), 4.0f)
+    WorkerUiItem(1, "Budi Santoso", listOf("Cuci AC", "Isi Freon", "Bongkar Pasang"), 4.8f, areaNames = listOf("Kota Tangerang Selatan")),
+    WorkerUiItem(2, "Rina Wijaya", listOf("Deep Clean", "Sanitasi"), 4.5f, areaNames = listOf("Kota Tangerang")),
+    WorkerUiItem(3, "Agus Pratama", listOf("Kelistrikan", "Panel MCB", "Lampu"), 5.0f, areaNames = listOf("Kabupaten Tangerang")),
+    WorkerUiItem(4, "Dian Kusuma", listOf("Pipa Bocor", "Kran & Wastafel"), 4.2f, areaNames = listOf("Kota Tangerang Selatan")),
+    WorkerUiItem(5, "Hendra Saputra", listOf("Renovasi", "Keramik", "Cat Dinding"), 4.9f, areaNames = listOf("Jakarta Selatan")),
+    WorkerUiItem(6, "Siti Nurhaliza", listOf("Kulkas", "Mesin Cuci"), 4.0f, areaNames = listOf("Kota Tangerang"))
 )
 
 private val StarGold = Color(0xFFFFB300)
@@ -99,6 +100,7 @@ fun WorkerRoute(
 
     WorkerScreen(
         workers = uiState.workers,
+        areaLabel = uiState.activeAreaLabel,
         searchQuery = uiState.searchQuery,
         isLoading = uiState.isLoading,
         errorMessage = uiState.errorMessage,
@@ -112,6 +114,7 @@ fun WorkerRoute(
 @Composable
 fun WorkerScreen(
     workers: List<WorkerUiItem> = emptyList(),
+    areaLabel: String? = null,
     searchQuery: String = "",
     isLoading: Boolean = false,
     errorMessage: String? = null,
@@ -127,7 +130,8 @@ fun WorkerScreen(
         } else {
             workers.filter { worker ->
                 worker.name.contains(query, ignoreCase = true) ||
-                        worker.skills.any { it.contains(query, ignoreCase = true) }
+                        worker.skills.any { it.contains(query, ignoreCase = true) } ||
+                        worker.areaNames.any { it.contains(query, ignoreCase = true) }
             }
         }
     }
@@ -159,7 +163,11 @@ fun WorkerScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "People Near You",
+                text = if (areaLabel.isNullOrBlank()) {
+                    "People Near You"
+                } else {
+                    "People Near You · $areaLabel"
+                },
                 style = MaterialTheme.typography.labelMedium.copy(
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -215,7 +223,7 @@ fun WorkerScreen(
                     ) {
                         Text(
                             text = if (searchQuery.isBlank()) {
-                                "Belum ada worker tersedia."
+                                "Belum ada worker tersedia di area Anda."
                             } else {
                                 "Worker \"$searchQuery\" tidak ditemukan."
                             },
@@ -503,6 +511,7 @@ fun WorkerScreenPreview() {
         var query by remember { mutableStateOf("") }
         WorkerScreen(
             workers = sampleWorkers,
+            areaLabel = "Kota Tangerang Selatan",
             searchQuery = query,
             onSearchQueryChange = { query = it }
         )

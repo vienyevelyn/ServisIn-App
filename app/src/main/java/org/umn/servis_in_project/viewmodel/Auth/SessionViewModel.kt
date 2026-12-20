@@ -39,6 +39,8 @@ class SessionViewModel(
     private val _sessionStartedAtHome = MutableStateFlow(false)
     val sessionStartedAtHome: StateFlow<Boolean> = _sessionStartedAtHome.asStateFlow()
 
+    private val _isVerifyingWorkerLogin = MutableStateFlow(false)
+
     private var profileJob: Job? = null
 
     init {
@@ -49,52 +51,77 @@ class SessionViewModel(
         viewModelScope.launch {
             combine(
                 authRepository.sessionStatus,
-                authRepository.isStoreHydrated
-            ) { status, isHydrated -> status to isHydrated }
-                .collect { (status, isHydrated) ->
-                    if (!isHydrated) {
+                authRepository.isStoreHydrated,
+                _isVerifyingWorkerLogin
+            ) { status, isHydrated, isVerifyingWorker ->
+                Triple(status, isHydrated, isVerifyingWorker)
+            }.collect { (status, isHydrated, isVerifyingWorker) ->
+                if (!isHydrated) {
+                    _sessionStartedAtHome.value = false
+                    _sessionState.value = AuthSessionState.Loading
+                    return@collect
+                }
+
+                when (status) {
+                    is SessionStatus.LoadingFromStorage -> {
                         _sessionStartedAtHome.value = false
                         _sessionState.value = AuthSessionState.Loading
-                        return@collect
                     }
 
-                    when (status) {
-                        is SessionStatus.LoadingFromStorage -> {
-                            _sessionStartedAtHome.value = false
+                    is SessionStatus.Authenticated -> {
+                        if (isVerifyingWorker) {
                             _sessionState.value = AuthSessionState.Loading
+                            return@collect
                         }
+                        refreshProfile(forceRefresh = false)
+                    }
 
-                        is SessionStatus.Authenticated -> {
-                            refreshProfile(forceRefresh = false)
-                        }
+                    is SessionStatus.NotAuthenticated -> {
+                        profileJob?.cancel()
+                        _requiresLocationSetup.value = false
+                        _sessionStartedAtHome.value = false
+                        _isWorkerMode.value = false
+                        authRepository.clearCachedProfile()
+                        UserSessionStore.clear()
+                        _sessionState.value = AuthSessionState.Unauthenticated
+                    }
 
-                        is SessionStatus.NotAuthenticated -> {
-                            profileJob?.cancel()
-                            _requiresLocationSetup.value = false
-                            _sessionStartedAtHome.value = false
-                            _isWorkerMode.value = false
-                            authRepository.clearCachedProfile()
-                            UserSessionStore.clear()
+                    is SessionStatus.NetworkError -> {
+                        if (isVerifyingWorker) {
                             _sessionState.value = AuthSessionState.Unauthenticated
+                            return@collect
                         }
-
-                        is SessionStatus.NetworkError -> {
-                            val cached = authRepository.currentUserProfile.value ?: UserSessionStore.profile.value
-                            if (cached != null) {
-                                val currentHasLocation =
-                                    (_sessionState.value as? AuthSessionState.Authenticated)?.hasLocation
-                                        ?: UserSessionStore.hasSavedLocation.value
-                                _sessionState.value = AuthSessionState.Authenticated(
-                                    profile = cached,
-                                    hasLocation = currentHasLocation
-                                )
-                            } else {
-                                _sessionStartedAtHome.value = false
-                                _sessionState.value = AuthSessionState.Unauthenticated
-                            }
+                        val cached = authRepository.currentUserProfile.value ?: UserSessionStore.profile.value
+                        if (cached != null) {
+                            val currentHasLocation =
+                                (_sessionState.value as? AuthSessionState.Authenticated)?.hasLocation
+                                    ?: UserSessionStore.hasSavedLocation.value
+                            _sessionState.value = AuthSessionState.Authenticated(
+                                profile = cached,
+                                hasLocation = currentHasLocation
+                            )
+                        } else {
+                            _sessionStartedAtHome.value = false
+                            _sessionState.value = AuthSessionState.Unauthenticated
                         }
                     }
                 }
+            }
+        }
+    }
+
+    fun beginWorkerLoginVerification() {
+        profileJob?.cancel()
+        _isWorkerMode.value = false
+        _isVerifyingWorkerLogin.value = true
+        _sessionState.value = AuthSessionState.Loading
+    }
+
+    fun endWorkerLoginVerification(authenticated: Boolean = false) {
+        _isVerifyingWorkerLogin.value = false
+        if (!authenticated) {
+            _isWorkerMode.value = false
+            _sessionState.value = AuthSessionState.Unauthenticated
         }
     }
 
@@ -126,10 +153,12 @@ class SessionViewModel(
 
     fun exitWorkerMode() {
         _isWorkerMode.value = false
+        _isVerifyingWorkerLogin.value = false
         _sessionStartedAtHome.value = false
         viewModelScope.launch {
             authRepository.signOut()
             UserSessionStore.clear()
+            _sessionState.value = AuthSessionState.Unauthenticated
         }
     }
 
@@ -198,6 +227,7 @@ class SessionViewModel(
 
     fun signOut() {
         _isWorkerMode.value = false
+        _isVerifyingWorkerLogin.value = false
         _requiresLocationSetup.value = false
         _sessionStartedAtHome.value = false
         viewModelScope.launch {

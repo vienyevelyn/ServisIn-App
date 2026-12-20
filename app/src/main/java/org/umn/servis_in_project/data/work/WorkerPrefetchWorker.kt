@@ -10,7 +10,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import org.umn.servis_in_project.data.local.ServisInDatabase
+import org.umn.servis_in_project.data.repository.AuthRepository
 import org.umn.servis_in_project.data.repository.WorkerRepository
+import org.umn.servis_in_project.di.SupabaseModule
 import java.util.concurrent.TimeUnit
 
 class WorkerPrefetchWorker(
@@ -20,9 +22,22 @@ class WorkerPrefetchWorker(
 
     override suspend fun doWork(): Result {
         val db = ServisInDatabase.getInstance(applicationContext)
-        val repository = WorkerRepository(workerCacheDao = db.workerCacheDao())
+        val repository = WorkerRepository(
+            workerCacheDao = db.workerCacheDao(),
+            supabase = SupabaseModule.client
+        )
+        val authRepository = AuthRepository()
 
-        return repository.refreshWorkers(categoryId = null).fold(
+        val userId = authRepository.currentUserIdOrNull()
+        val location = authRepository.getCurrentUserLocation().getOrNull()
+
+        return repository.refreshWorkers(
+            categoryId = null,
+            userId = userId,
+            latitude = location?.latitude,
+            longitude = location?.longitude,
+            allowEmptyOverwrite = false
+        ).fold(
             onSuccess = { Result.success() },
             onFailure = {
                 if (runAttemptCount < 3) Result.retry() else Result.failure()
