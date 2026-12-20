@@ -40,7 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import org.umn.servis_in_project.ui.component.AppButton
+import org.umn.servis_in_project.ui.components.AppButton
 import org.umn.servis_in_project.ui.theme.Servis_In_ProjectTheme
 import org.umn.servis_in_project.ui.theme.splashGradientBrush
 import org.umn.servis_in_project.viewmodel.Auth.SignupUiState

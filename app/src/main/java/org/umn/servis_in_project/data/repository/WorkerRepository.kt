@@ -1,8 +1,11 @@
 package org.umn.servis_in_project.data.repository
 
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.rpc
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -11,8 +14,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.umn.servis_in_project.data.local.dao.WorkerCacheDao
 import org.umn.servis_in_project.data.local.entity.WorkerCacheEntity
+import org.umn.servis_in_project.data.model.WorkerDetail
 import org.umn.servis_in_project.data.remote.dto.NearbyWorkerRpcDto
 import org.umn.servis_in_project.data.remote.dto.NearbyWorkerRpcParams
+import org.umn.servis_in_project.data.remote.dto.WorkerProfileDto
 import org.umn.servis_in_project.di.SupabaseModule
 
 data class WorkerCardModel(
@@ -29,7 +34,13 @@ class WorkerRepository(
     private val workerCacheDao: WorkerCacheDao,
     private val supabase: SupabaseClient = SupabaseModule.client
 ) {
+
+    // --------------------------------------------------
+    // 1. OBSERVE WORKERS FROM ROOM CACHE
+    // --------------------------------------------------
+
     fun observeWorkers(categoryId: Int?): Flow<List<WorkerCardModel>> {
+
         val sourceFlow = if (categoryId == null) {
             workerCacheDao.observeAllWorkers()
         } else {
@@ -44,15 +55,24 @@ class WorkerRepository(
                         workerId = entity.workerId,
                         categoryId = entity.categoryId,
                         name = entity.name,
-                        skills = entity.skillsCsv.split("|").filter { it.isNotBlank() },
+                        skills = entity.skillsCsv
+                            .split("|")
+                            .filter { it.isNotBlank() },
                         rating = entity.rating,
-                        areaNames = entity.areasCsv.split("|").filter { it.isNotBlank() },
+                        areaNames = entity.areasCsv
+                            .split("|")
+                            .filter { it.isNotBlank() },
                         pictureUrl = entity.pictureUrl
                     )
                 }
             }
             .flowOn(Dispatchers.Default)
     }
+
+
+    // --------------------------------------------------
+    // 2. REFRESH WORKERS USING SUPABASE RPC
+    // --------------------------------------------------
 
     suspend fun refreshWorkers(
         categoryId: Int?,
@@ -61,33 +81,44 @@ class WorkerRepository(
         longitude: Double? = null,
         allowEmptyOverwrite: Boolean = false
     ): Result<Int> = withContext(Dispatchers.IO) {
-        runCatching {
+
+        try {
             val hasLocation = latitude != null && longitude != null
+
             if (!hasLocation && userId.isNullOrBlank()) {
-                return@runCatching 0
+                return@withContext Result.success(0)
             }
 
-            val rows: List<NearbyWorkerRpcDto> = supabase.postgrest.rpc(
-                function = "get_nearby_workers",
-                parameters = NearbyWorkerRpcParams(
-                    categoryId = categoryId,
-                    userId = userId,
-                    latitude = latitude,
-                    longitude = longitude
+            val rows: List<NearbyWorkerRpcDto> = supabase
+                .postgrest
+                .rpc(
+                    function = "get_nearby_workers",
+                    parameters = NearbyWorkerRpcParams(
+                        categoryId = categoryId,
+                        userId = userId,
+                        latitude = latitude,
+                        longitude = longitude
+                    )
                 )
-            ).decodeList<NearbyWorkerRpcDto>()
+                .decodeList<NearbyWorkerRpcDto>()
 
             val entities = rows.map { dto ->
+
                 val skills = dto.skills.ifEmpty {
                     buildList {
-                        if (dto.workExperience > 0) add("${dto.workExperience} thn")
+                        if (dto.workExperience > 0) {
+                            add("${dto.workExperience} thn")
+                        }
                         addAll(dto.areaNames.take(2))
                     }
                 }
+
                 WorkerCacheEntity(
                     workerId = dto.workerId,
                     categoryId = dto.categoryId,
-                    name = dto.name.ifBlank { "Worker #${dto.workerId}" },
+                    name = dto.name.ifBlank {
+                        "Worker #${dto.workerId}"
+                    },
                     skillsCsv = skills.joinToString("|"),
                     rating = dto.rating,
                     areasCsv = dto.areaNames.joinToString("|"),
@@ -96,9 +127,100 @@ class WorkerRepository(
             }
 
             if (entities.isNotEmpty() || allowEmptyOverwrite) {
-                workerCacheDao.replaceCategory(categoryId = categoryId, items = entities)
+                workerCacheDao.replaceCategory(
+                    categoryId = categoryId,
+                    items = entities
+                )
             }
-            entities.size
+
+            Result.success(entities.size)
+
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
+
+
+    // --------------------------------------------------
+    // 3. GET INDIVIDUAL WORKER PROFILE FROM SUPABASE
+    // --------------------------------------------------
+
+    suspend fun getWorkerById(workerId: Int): Result<WorkerDetail> =
+        withContext(Dispatchers.IO) {
+
+            try {
+                val worker = supabase
+                    .from("workerProfile")
+                    .select(
+                        columns = Columns.raw(
+                            """
+                            worker_id,
+                            hourly_pay,
+                            rating,
+                            description,
+                            user_id,
+                            category,
+                            work_experience,
+                            userProfile (
+                                user_id,
+                                name,
+                                picture
+                            ),
+                            workerSkill (
+                                skill_id,
+                                skill (
+                                    skill_id,
+                                    name
+                                )
+                            )
+                            """.trimIndent()
+                        )
+                    ) {
+                        filter {
+                            eq("worker_id", workerId)
+                        }
+                    }
+                    .decodeSingle<WorkerProfileDto>()
+
+                Result.success(worker.toWorkerDetail())
+
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+
+    // --------------------------------------------------
+    // 4. CONVERT SUPABASE DTO INTO WORKER DETAIL
+    // --------------------------------------------------
+
+
+    private fun WorkerProfileDto.toWorkerDetail(): WorkerDetail {
+        return WorkerDetail(
+            id = workerId.toString(),
+
+            name = userProfile?.name
+                ?.takeIf { it.isNotBlank() }
+                ?: "Worker #$workerId",
+
+            hourlyPay = hourlyPay ?: 0.0,
+
+            rating = rating.toDouble(),
+
+            description = description ?: "",
+
+            skills = workerSkills
+                .mapNotNull { it.skill?.name }
+                .distinct(),
+
+            photoUrl = userProfile?.picture,
+
+            workExperience = workExperience
+        )
+    }
+
 }

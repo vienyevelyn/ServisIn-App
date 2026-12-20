@@ -1,6 +1,6 @@
 package org.umn.servis_in_app.data.model
 
-import org.umn.servis_in_app.R
+import org.umn.servis_in_project.R
 
 object OnboardingDataSource {
 

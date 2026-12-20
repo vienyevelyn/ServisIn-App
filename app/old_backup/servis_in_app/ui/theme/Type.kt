@@ -1,7 +1,7 @@
 package org.umn.servis_in_app.ui.theme
 
 
-import org.umn.servis_in_app.R
+import org.umn.servis_in_project.R
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily

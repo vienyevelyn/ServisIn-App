@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.umn.servis_in_project.ui.components.AppButton
 
 @Composable
 fun SplashBottomCard(

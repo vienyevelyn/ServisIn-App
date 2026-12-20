@@ -5,13 +5,13 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
-import org.umn.servis_in_app.R
 import org.umn.servis_in_app.data.model.CategoryDto
 import org.umn.servis_in_app.data.model.MenuServiceItemData
 import org.umn.servis_in_app.data.model.MenuServiceItemDataSource
 import org.umn.servis_in_app.data.model.UserLocationDto
 import org.umn.servis_in_app.data.model.UserProfileDto
 import org.umn.servis_in_app.di.SupabaseModule
+import org.umn.servis_in_project.R
 
 class HomeRepository(
     private val supabase: SupabaseClient = SupabaseModule.client

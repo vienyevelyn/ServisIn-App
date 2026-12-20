@@ -17,6 +17,7 @@ val splashGradientBrush = Brush.verticalGradient(
 val darkGreen = Color(0xFF157145)
 val lightGreen = Color(0xFF57A773)
 
+val starGold = Color(0xFFFFB400)
 val mainScreenLight = Color(0xFFF3F8F3)
 val mainScreenDark = Color(0xFFC8E2D0)
 

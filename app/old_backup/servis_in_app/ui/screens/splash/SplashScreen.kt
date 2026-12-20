@@ -17,7 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.umn.servis_in_app.R
+import org.umn.servis_in_project.R
 import org.umn.servis_in_app.data.model.OnboardingPageData
 import org.umn.servis_in_app.data.model.OnboardingDataSource
 import org.umn.servis_in_app.ui.components.SplashBottomCard
