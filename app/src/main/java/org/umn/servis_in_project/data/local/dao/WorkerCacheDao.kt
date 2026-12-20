@@ -16,6 +16,9 @@ interface WorkerCacheDao {
     @Query("SELECT * FROM worker_cards WHERE categoryId = :categoryId ORDER BY rating DESC, workerId ASC")
     fun observeWorkersByCategory(categoryId: Int): Flow<List<WorkerCacheEntity>>
 
+    @Query("SELECT * FROM worker_cards WHERE workerId = :workerId LIMIT 1")
+    suspend fun getWorkerById(workerId: Int): WorkerCacheEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<WorkerCacheEntity>)
 

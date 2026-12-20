@@ -1,5 +1,5 @@
 
-package org.umn.kiara0866week09_a.ui.screens
+package org.umn.servis_in_project.ui.screens.Camera
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

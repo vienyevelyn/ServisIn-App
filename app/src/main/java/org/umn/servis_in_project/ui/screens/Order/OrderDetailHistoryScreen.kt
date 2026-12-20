@@ -34,18 +34,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import org.umn.servis_in_app.data.model.BookingScheduleDto
-import org.umn.servis_in_app.data.model.BookingWithWorker
-import org.umn.servis_in_app.data.model.TransactionDto
-import org.umn.servis_in_app.data.repository.OrderRepository
-import org.umn.servis_in_app.di.SupabaseModule
-import org.umn.servis_in_app.ui.components.AppButton
-import org.umn.servis_in_app.ui.components.TitlePage
-import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
-import org.umn.servis_in_app.ui.theme.splashGradientBrush
-import org.umn.servis_in_app.viewModel.OrderDetailHistoryViewModel
-import org.umn.servis_in_app.viewModel.OrderDetailHistoryViewModelFactory
-import org.umn.servis_in_app.viewModel.OrderPaymentUiState
+import org.umn.servis_in_project.data.remote.dto.BookingScheduleDto
+import org.umn.servis_in_project.data.model.BookingWithWorker
+import org.umn.servis_in_project.data.model.PaymentInfo
+import org.umn.servis_in_project.data.model.TransactionDto
+import org.umn.servis_in_project.data.repository.OrderRepository
+import org.umn.servis_in_project.di.SupabaseModule
+import org.umn.servis_in_project.ui.components.AppButton
+import org.umn.servis_in_project.ui.component.TitlePage
+import org.umn.servis_in_project.ui.theme.Servis_In_ProjectTheme
+import org.umn.servis_in_project.ui.theme.splashGradientBrush
+import org.umn.servis_in_project.viewmodel.Order.OrderDetailHistoryViewModel
+import org.umn.servis_in_project.viewmodel.Order.OrderDetailHistoryViewModelFactory
+import org.umn.servis_in_project.viewmodel.Order.OrderPaymentUiState
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -138,6 +139,7 @@ private fun OrderDetailHistoryContent(
 ) {
     val booking = order.booking
     val price = (booking.price ?: 0.0).roundToLong()
+    val paymentInfo = PaymentInfo.fromTotal(price)
 
     Column(
         modifier = Modifier
@@ -266,7 +268,28 @@ private fun OrderDetailHistoryContent(
 
         HistoryPaymentRow(
             label = "Negotiated Fee",
-            amount = formatRupiah(price)
+            amount = formatRupiah(paymentInfo.negotiatedFare)
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        HistoryPaymentRow(
+            label = "Maintenance Fee",
+            amount = formatRupiah(paymentInfo.maintenanceFee)
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        HistoryPaymentRow(
+            label = "Service Fee",
+            amount = formatRupiah(paymentInfo.serviceFee)
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        HistoryPaymentRow(
+            label = "Tax (2.5%)",
+            amount = formatRupiah(paymentInfo.tax)
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -413,6 +436,7 @@ fun OrderDetailHistoryScreenPreview() {
             endTime = "15:00:00",
             status = "completed",
             workerId = 1,
+            userId = "preview-user",
             price = 100_000.0,
             photo = "user/booking_12.jpg",
             serviceAddress = "Jl. Example No. 123, Depok"
@@ -420,7 +444,7 @@ fun OrderDetailHistoryScreenPreview() {
         workerName = "Budi Santoso"
     )
 
-    Servis_In_AppTheme {
+    Servis_In_ProjectTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()

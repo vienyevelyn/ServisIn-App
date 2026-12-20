@@ -30,12 +30,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.umn.servis_in_app.data.model.BookingDraft
-import org.umn.servis_in_app.ui.components.AppButton
-import org.umn.servis_in_app.ui.components.TitlePage
-import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
-import org.umn.servis_in_app.ui.theme.splashGradientBrush
-import org.umn.servis_in_app.data.model.PaymentInfo
+import org.umn.servis_in_project.data.model.BookingDraft
+import org.umn.servis_in_project.ui.components.AppButton
+import org.umn.servis_in_project.ui.component.TitlePage
+import org.umn.servis_in_project.ui.theme.Servis_In_ProjectTheme
+import org.umn.servis_in_project.ui.theme.splashGradientBrush
+import org.umn.servis_in_project.data.model.PaymentInfo
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -343,7 +343,7 @@ fun OrderDetailScreenPreview() {
         photoUrl = null
     )
 
-    Servis_In_AppTheme {
+    Servis_In_ProjectTheme {
         OrderDetailScreen(
             booking = sampleBooking
         )

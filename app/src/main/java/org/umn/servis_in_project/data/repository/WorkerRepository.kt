@@ -189,7 +189,12 @@ class WorkerRepository(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                Result.failure(e)
+                val cached = workerCacheDao.getWorkerById(workerId)
+                if (cached != null) {
+                    Result.success(cached.toWorkerDetail())
+                } else {
+                    Result.failure(e)
+                }
             }
         }
 
@@ -220,6 +225,21 @@ class WorkerRepository(
             photoUrl = userProfile?.picture,
 
             workExperience = workExperience
+        )
+    }
+
+    private fun WorkerCacheEntity.toWorkerDetail(): WorkerDetail {
+        return WorkerDetail(
+            id = workerId.toString(),
+            name = name,
+            hourlyPay = 0.0,
+            rating = rating.toDouble(),
+            description = "",
+            skills = skillsCsv.split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() },
+            photoUrl = pictureUrl,
+            workExperience = null
         )
     }
 

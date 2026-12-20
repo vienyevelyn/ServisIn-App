@@ -70,10 +70,10 @@
     import org.umn.servis_in_project.data.model.UserLocation
     import org.umn.servis_in_project.ui.components.BookingTimeBadge
     import org.umn.servis_in_project.ui.components.InsertBooking
-    import org.umn.servis_in_project.ui.components.TitlePage
-    import org.umn.servis_in_project.ui.navigation.Screen
+    import org.umn.servis_in_project.ui.component.TitlePage
+    import org.umn.servis_in_project.navigation.Screen
     import org.umn.servis_in_project.ui.theme.splashGradientBrush
-    import org.umn.servis_in_project.ui.viewmodel.BookingViewModel
+    import org.umn.servis_in_project.viewmodel.Order.BookingViewModel
     import java.text.NumberFormat
     import java.time.Instant
     import java.time.LocalDate

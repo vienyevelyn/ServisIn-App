@@ -26,24 +26,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.umn.servis_in_app.ui.components.TitlePage
-import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
-import org.umn.servis_in_app.ui.theme.splashGradientBrush
-import org.umn.servis_in_app.viewModel.OrderViewModel
+import org.umn.servis_in_project.ui.component.TitlePage
+import org.umn.servis_in_project.ui.theme.Servis_In_ProjectTheme
+import org.umn.servis_in_project.ui.theme.splashGradientBrush
+import org.umn.servis_in_project.viewmodel.Order.OrderViewModel
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.lifecycle.viewmodel.compose.viewModel
-import org.umn.servis_in_app.data.model.BookingScheduleDto
-import org.umn.servis_in_app.data.model.BookingWithWorker
-import org.umn.servis_in_app.data.repository.OrderRepository
-import org.umn.servis_in_app.di.SupabaseModule
-import org.umn.servis_in_app.viewModel.OrderUiState
-import org.umn.servis_in_app.viewModel.OrderViewModelFactory
+import org.umn.servis_in_project.data.remote.dto.BookingScheduleDto
+import org.umn.servis_in_project.data.model.BookingWithWorker
+import org.umn.servis_in_project.data.repository.OrderRepository
+import org.umn.servis_in_project.di.SupabaseModule
+import org.umn.servis_in_project.viewmodel.Order.OrderUiState
+import org.umn.servis_in_project.viewmodel.Order.OrderViewModelFactory
 
+
+private val HISTORY_STATUSES = setOf("rejected", "completed", "cancelled", "canceled")
 
 @Composable
 fun OrderItem(
@@ -79,12 +82,24 @@ fun OrderItem(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Text(
-                text = "Status: ${schedule.status}",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.primary
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Status: ",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 )
-            )
+                Text(
+                    text = schedule.status.replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = when (schedule.status.lowercase()) {
+                            "rejected", "cancelled", "canceled" -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.primary
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
 
             Spacer(modifier = Modifier.height(4.dp))
 
@@ -139,13 +154,18 @@ fun OrderScreen(
         viewModel.loadBookings()
     }
 
-    // Basic date-based filtering for now
     val today = java.time.LocalDate.now().toString()
 
     val displayedBookings = if (selectedTab == 0) {
-        uiState.bookings.filter { it.booking.bookingDate >= today }
+        uiState.bookings.filter {
+            it.booking.status.lowercase() !in HISTORY_STATUSES &&
+                it.booking.bookingDate >= today
+        }
     } else {
-        uiState.bookings.filter { it.booking.bookingDate < today }
+        uiState.bookings.filter {
+            it.booking.status.lowercase() in HISTORY_STATUSES ||
+                it.booking.bookingDate < today
+        }
     }
 
     Box(

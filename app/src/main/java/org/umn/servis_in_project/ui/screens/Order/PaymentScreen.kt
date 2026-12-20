@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -42,17 +44,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
-import org.umn.servis_in_app.data.model.BookingDraft
-import org.umn.servis_in_app.data.repository.PromoCodeRepository
-import org.umn.servis_in_app.ui.components.TitlePage
-import org.umn.servis_in_app.ui.theme.mainGradientBrush
+import org.umn.servis_in_project.data.model.BookingDraft
+import org.umn.servis_in_project.data.model.PaymentInfo
+import org.umn.servis_in_project.data.repository.PromoCodeRepository
+import org.umn.servis_in_project.ui.component.TitlePage
+import org.umn.servis_in_project.ui.theme.mainGradientBrush
 import java.text.NumberFormat
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.withTimeout
-import org.umn.servis_in_app.ui.components.InsertBooking
-import org.umn.servis_in_app.ui.viewModel.BookingViewModel
+import org.umn.servis_in_project.ui.components.InsertBooking
+import org.umn.servis_in_project.viewmodel.Order.BookingViewModel
 import java.time.LocalDate
 
 @Composable
@@ -98,7 +101,10 @@ fun PaymentScreen(
         mutableStateOf(false)
     }
 
-    val totalPrice = booking.negotiatedFare
+    val paymentInfo = remember(booking.negotiatedFare) {
+        PaymentInfo(booking.negotiatedFare)
+    }
+    val totalPrice = paymentInfo.total
     val discountedPrice = (totalPrice - promoDiscount).coerceAtLeast(0L)
 
     LaunchedEffect(bookingSubmitted) {
@@ -123,6 +129,7 @@ fun PaymentScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
         ) {
             TitlePage(
@@ -390,6 +397,16 @@ fun PaymentScreen(
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    DetailsRow(
+                        label = "Subtotal:",
+                        amount = formatRupiah(paymentInfo.subtotal)
+                    )
+
+                    DetailsRow(
+                        label = "Tax (2.5%):",
+                        amount = formatRupiah(paymentInfo.tax)
+                    )
+
                     DetailsRow(
                         label = "Promo Discount:",
                         amount = formatRupiah(promoDiscount)

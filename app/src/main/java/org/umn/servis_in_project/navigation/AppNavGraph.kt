@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -16,19 +17,34 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.umn.servis_in_project.data.UserSessionStore
+import org.umn.servis_in_project.data.model.BookingDraft
+import org.umn.servis_in_project.data.repository.OrderRepository
+import org.umn.servis_in_project.di.SupabaseModule
 import org.umn.servis_in_project.ui.screens.Auth.LoginRoute
 import org.umn.servis_in_project.ui.screens.Auth.SignupRoute
 import org.umn.servis_in_project.ui.screens.Auth.WorkerLoginRoute
+import org.umn.servis_in_project.ui.screens.Camera.CameraScreen
 import org.umn.servis_in_project.ui.screens.Location.LocationRoute
 import org.umn.servis_in_project.ui.screens.Onboarding.OnboardingScreen
+import org.umn.servis_in_project.ui.screens.Order.BookingScreen
+import org.umn.servis_in_project.ui.screens.Order.OrderDetailHistoryScreen
+import org.umn.servis_in_project.ui.screens.Order.OrderDetailScreen
+import org.umn.servis_in_project.ui.screens.Order.OrderScreen
+import org.umn.servis_in_project.ui.screens.Order.PaymentScreen
 import org.umn.servis_in_project.ui.screens.User.Category.CategoryRoute
+import org.umn.servis_in_project.ui.screens.User.Worker.WorkerProfileScreen
 import org.umn.servis_in_project.ui.screens.User.Worker.WorkerRoute
 import org.umn.servis_in_project.ui.screens.WorkerUser.WorkerHomeRoute
 import org.umn.servis_in_project.ui.screens.WorkerUser.WorkerHomeScreen
 import org.umn.servis_in_project.ui.screens.home.HomeRoute
 import org.umn.servis_in_project.viewmodel.Auth.AuthSessionState
 import org.umn.servis_in_project.viewmodel.Auth.SessionViewModel
+import org.umn.servis_in_project.viewmodel.Order.OrderViewModel
+import org.umn.servis_in_project.viewmodel.Order.OrderViewModelFactory
+import org.umn.servis_in_project.viewmodel.Worker.WorkerProfileViewModel
 
 private const val SESSION_SPLASH_ROUTE = "session_splash"
 
@@ -277,6 +293,11 @@ fun AppNavGraph(
                         launchSingleTop = true
                     }
                 },
+                onNavigateToOrder = {
+                    navController.navigate(Screen.Order.route) {
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToLogin = {
                     sessionViewModel.signOut()
                     navController.navigate(Screen.Login.route) {
@@ -309,7 +330,171 @@ fun AppNavGraph(
 
             WorkerRoute(
                 categoryId = categoryId,
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onWorkerClick = { worker ->
+                    navController.navigate(Screen.WorkerProfile.createRoute(worker.id.toString())) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = Screen.WorkerProfile.route,
+            arguments = listOf(
+                navArgument("workerId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val viewModel: WorkerProfileViewModel = viewModel(
+                viewModelStoreOwner = backStackEntry
+            )
+            val workerId = backStackEntry.arguments
+                ?.getString("workerId")
+                ?.toIntOrNull()
+
+            WorkerProfileScreen(
+                onBackClick = { navController.popBackStack() },
+                onJadwalkanClick = {
+                    workerId?.let {
+                        navController.navigate(Screen.Booking.createRoute(it)) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                viewModel = viewModel
+            )
+        }
+
+        composable(
+            route = Screen.Booking.route,
+            arguments = listOf(
+                navArgument("workerId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val workerId = backStackEntry.arguments?.getInt("workerId")
+
+            if (workerId != null) {
+                BookingScreen(
+                    navController = navController,
+                    workerId = workerId,
+                    onBackClick = { navController.popBackStack() },
+                    onOrderClick = { bookingDraft ->
+                        val bookingJson = Json.encodeToString(bookingDraft)
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("booking_draft", bookingJson)
+                        navController.navigate(Screen.OrderDetail.route)
+                    }
+                )
+            }
+        }
+
+        composable(route = Screen.Order.route) {
+            OrderScreen(
+                onBackClick = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Home.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onDetailsClick = { bookingId ->
+                    navController.navigate(Screen.OrderDetailHistory.createRoute(bookingId)) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = Screen.OrderDetailHistory.route,
+            arguments = listOf(
+                navArgument("bookingId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val bookingId = backStackEntry.arguments?.getInt("bookingId")
+
+            if (bookingId != null) {
+                val orderEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(Screen.Order.route)
+                }
+                val orderViewModel: OrderViewModel = viewModel(
+                    viewModelStoreOwner = orderEntry,
+                    factory = OrderViewModelFactory(OrderRepository(SupabaseModule.client))
+                )
+                val orderState by orderViewModel.uiState.collectAsState()
+
+                LaunchedEffect(Unit) {
+                    if (orderState.bookings.isEmpty()) orderViewModel.loadBookings()
+                }
+
+                OrderDetailHistoryScreen(
+                    bookingId = bookingId,
+                    booking = orderState.bookings.firstOrNull {
+                        it.booking.bookingId == bookingId
+                    },
+                    isBookingLoading = orderState.isLoading ||
+                            (orderState.bookings.isEmpty() && orderState.error == null),
+                    bookingError = orderState.error,
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+        }
+
+        composable(route = Screen.OrderDetail.route) {
+            val bookingJson = navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("booking_draft")
+
+            val bookingDraft = bookingJson?.let {
+                Json.decodeFromString<BookingDraft>(it)
+            }
+
+            if (bookingDraft != null) {
+                OrderDetailScreen(
+                    booking = bookingDraft,
+                    onBackClick = { navController.popBackStack() },
+                    onBayarClick = {
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("booking_draft", bookingJson)
+                        navController.navigate(Screen.Payment.route)
+                    }
+                )
+            }
+        }
+
+        composable(route = Screen.Payment.route) {
+            val bookingJson = navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("booking_draft")
+
+            val bookingDraft = bookingJson?.let {
+                Json.decodeFromString<BookingDraft>(it)
+            }
+
+            if (bookingDraft != null) {
+                PaymentScreen(
+                    booking = bookingDraft,
+                    onBackClick = { navController.popBackStack() },
+                    onOrderClick = { _, _ ->
+                        navController.navigate(Screen.Order.route) {
+                            popUpTo(Screen.Home.route) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+        }
+
+        composable(route = Screen.Camera.route) {
+            CameraScreen(
+                onBackClick = { navController.popBackStack() },
+                onPhotoCaptured = { photoUri ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("captured_photo", photoUri)
+                    navController.popBackStack()
+                }
             )
         }
 
