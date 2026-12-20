@@ -103,7 +103,7 @@ fun OrderItem(
             horizontalArrangement = Arrangement.End
         ) {
             Button(
-                onClick = onDetailsClick, // TODO
+                onClick = onDetailsClick,
                 shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary
@@ -128,7 +128,7 @@ fun OrderScreen(
         factory = OrderViewModelFactory(OrderRepository(SupabaseModule.client))
     ),
     onBackClick: () -> Unit = {},
-    onDetailsClick: () -> Unit = {}
+    onDetailsClick: (bookingId: Int) -> Unit = {}
 ) {
     // 0 = Upcoming, 1 = History
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -270,7 +270,7 @@ fun OrderScreen(
                             ) { booking ->
                                 OrderItem(
                                     booking = booking,
-                                    onDetailsClick = onDetailsClick
+                                    onDetailsClick = { onDetailsClick(booking.booking.bookingId) }
                                 )
                             }
                         }
@@ -280,4 +280,3 @@ fun OrderScreen(
         }
     }
 }
-

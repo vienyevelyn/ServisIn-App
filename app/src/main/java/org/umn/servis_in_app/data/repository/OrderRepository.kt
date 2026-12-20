@@ -11,6 +11,7 @@ import org.umn.servis_in_app.data.model.BookingWithWorker
 import org.umn.servis_in_app.data.model.Worker
 import io.github.jan.supabase.postgrest.query.Columns
 import org.umn.servis_in_app.data.model.WorkerProfileDto
+import org.umn.servis_in_app.data.model.TransactionDto
 
 class OrderRepository(
     private val supabase: SupabaseClient
@@ -62,7 +63,6 @@ class OrderRepository(
             val bookings = getMyBookings().getOrThrow()
             if (bookings.isEmpty()) return@runCatching emptyList()
 
-            // Adjust the property name if your DTO calls it workerId / assignedWorkerId
             val workerIds = bookings
                 .mapNotNull { it.workerId }
                 .distinct()
@@ -100,6 +100,18 @@ class OrderRepository(
 
                 BookingWithWorker(booking = booking, workerName = resolvedName)
             }
+        }
+    }
+
+    suspend fun getTransactionForBooking(bookingId: Int): Result<TransactionDto?> {
+        return runCatching {
+            supabase
+                .from("transactions")
+                .select {
+                    filter { eq("booking_id", bookingId) }
+                }
+                .decodeList<TransactionDto>()
+                .firstOrNull()
         }
     }
 }

@@ -46,8 +46,10 @@ import org.umn.servis_in_app.data.model.BookingDraft
 import org.umn.servis_in_app.data.repository.PromoCodeRepository
 import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.theme.mainGradientBrush
+import java.text.NumberFormat
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.withTimeout
 import org.umn.servis_in_app.ui.components.InsertBooking
 import org.umn.servis_in_app.ui.viewModel.BookingViewModel
@@ -452,7 +454,7 @@ fun PaymentScreen(
 }
 
 fun formatRupiah(amount: Long): String {
-    return "Rp %,d".format(amount).replace(',', '.')
+    return "Rp ${NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(amount)}"
 }
 
 @Composable

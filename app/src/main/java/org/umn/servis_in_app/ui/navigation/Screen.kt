@@ -22,6 +22,14 @@ sealed class Screen(val route: String) {
     object Order : Screen("Order")
 
     object OrderDetail : Screen("OrderDetail")
+    
+    object OrderDetailHistory : Screen("OrderDetailHistory/{bookingId}") {
+        fun createRoute(bookingId: Int) = "OrderDetailHistory/$bookingId"
+    }
+
+    object OrderSummary : Screen("OrderSummary/{bookingId}") {
+        fun createRoute(bookingId: Int) = "OrderSummary/$bookingId"
+    }
 
     object Payment : Screen("Payment")
 

@@ -41,7 +41,17 @@ data class BookingScheduleDto(
     val status: String,
 
     @SerialName("worker_id")
-    val workerId: Int
+    val workerId: Int,
+
+    val price: Double? = null,
+
+    val photo: String? = null,
+
+    @SerialName("service_address")
+    val serviceAddress: String? = null,
+
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 @Serializable

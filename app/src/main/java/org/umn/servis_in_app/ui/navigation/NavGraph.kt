@@ -2,6 +2,10 @@ package org.umn.servis_in_app.ui.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -12,6 +16,10 @@ import androidx.navigation.navArgument
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.umn.servis_in_app.data.model.BookingDraft
+import org.umn.servis_in_app.data.repository.OrderRepository
+import org.umn.servis_in_app.di.SupabaseModule
+import org.umn.servis_in_app.viewModel.OrderViewModel
+import org.umn.servis_in_app.viewModel.OrderViewModelFactory
 import org.umn.servis_in_app.ui.screens.Worker.WorkerProfileScreen
 import org.umn.servis_in_app.ui.viewModel.WorkerRoute
 import org.umn.servis_in_app.ui.screens.auth.LoginScreen
@@ -19,6 +27,7 @@ import org.umn.servis_in_app.ui.screens.auth.SignupScreen
 import org.umn.servis_in_app.ui.screens.category.CategoryRoute
 import org.umn.servis_in_app.ui.screens.home.HomeRoute
 import org.umn.servis_in_app.ui.screens.order.BookingScreen
+import org.umn.servis_in_app.ui.screens.order.OrderDetailHistoryScreen
 import org.umn.servis_in_app.ui.screens.order.OrderDetailScreen
 import org.umn.servis_in_app.ui.screens.order.OrderScreen
 import org.umn.servis_in_app.ui.screens.order.PaymentScreen
@@ -206,11 +215,52 @@ fun AppNavGraph(navController: NavHostController) {
                         }
                     }
                 },
-                onDetailsClick = {
-                    navController.navigate(Screen.OrderDetail.route)
+                onDetailsClick = { bookingId ->
+                    navController.navigate(
+                        Screen.OrderDetailHistory.createRoute(bookingId)
+                    )
                 }
             )
         }
+
+        // ORDER DETAIL (saved order, opened from My Order list)
+        composable(
+            route = Screen.OrderDetailHistory.route,
+            arguments = listOf(
+                navArgument("bookingId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val bookingId = backStackEntry.arguments?.getInt("bookingId")
+
+            if (bookingId != null) {
+                val orderEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(Screen.Order.route)
+                }
+                val orderViewModel: OrderViewModel = viewModel(
+                    viewModelStoreOwner = orderEntry,
+                    factory = OrderViewModelFactory(OrderRepository(SupabaseModule.client))
+                )
+                val orderState by orderViewModel.uiState.collectAsState()
+
+                LaunchedEffect(Unit) {
+                    if (orderState.bookings.isEmpty()) orderViewModel.loadBookings()
+                }
+
+                OrderDetailHistoryScreen(
+                    bookingId = bookingId,
+                    booking = orderState.bookings.firstOrNull {
+                        it.booking.bookingId == bookingId
+                    },
+                    isBookingLoading = orderState.isLoading ||
+                            (orderState.bookings.isEmpty() && orderState.error == null),
+                    bookingError = orderState.error,
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+        }
+
 
         // ORDER DETAIL
         composable(route = Screen.OrderDetail.route) {
