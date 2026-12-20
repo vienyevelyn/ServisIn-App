@@ -16,6 +16,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import org.umn.servis_in_project.data.UserSessionStore
 import org.umn.servis_in_project.ui.screens.Auth.LoginRoute
 import org.umn.servis_in_project.ui.screens.Auth.SignupRoute
 import org.umn.servis_in_project.ui.screens.Auth.WorkerLoginRoute
@@ -23,6 +24,7 @@ import org.umn.servis_in_project.ui.screens.Location.LocationRoute
 import org.umn.servis_in_project.ui.screens.Onboarding.OnboardingScreen
 import org.umn.servis_in_project.ui.screens.User.Category.CategoryRoute
 import org.umn.servis_in_project.ui.screens.User.Worker.WorkerRoute
+import org.umn.servis_in_project.ui.screens.WorkerUser.WorkerHomeRoute
 import org.umn.servis_in_project.ui.screens.WorkerUser.WorkerHomeScreen
 import org.umn.servis_in_project.ui.screens.home.HomeRoute
 import org.umn.servis_in_project.viewmodel.Auth.AuthSessionState
@@ -222,8 +224,15 @@ fun AppNavGraph(
             LaunchedEffect(Unit) {
                 sessionViewModel.markHomeSessionStarted()
             }
-            WorkerHomeScreen(
+            val authedProfile = (sessionState as? AuthSessionState.Authenticated)?.profile
+            val workerName = authedProfile?.name
+                ?: UserSessionStore.profile.collectAsState().value?.name
+                ?: "Worker"
+
+            WorkerHomeRoute(
+                userName = workerName,
                 onExitClick = {
+                    sessionViewModel.signOut()
                     sessionViewModel.exitWorkerMode()
                     navController.navigate(Screen.WorkerLogin.route) {
                         popUpTo(navController.graph.id) { inclusive = true }
