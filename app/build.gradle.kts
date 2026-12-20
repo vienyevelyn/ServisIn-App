@@ -73,6 +73,7 @@ dependencies {
     // SUPABASE (Menggunakan versi stabil eksplisit v2.6.0 yang sangat stabil untuk Kotlin/Android)
     implementation("io.github.jan-tennert.supabase:gotrue-kt:2.6.0")
     implementation("io.github.jan-tennert.supabase:postgrest-kt:2.6.0")
+    implementation("io.github.jan-tennert.supabase:storage-kt:2.6.0")
 
     // Ktor Client & Serialization
     implementation("io.ktor:ktor-client-android:2.3.12")
@@ -80,13 +81,20 @@ dependencies {
     implementation("io.ktor:ktor-utils:2.3.12")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 
+    // Camera
+    implementation("androidx.camera:camera-core:1.4.2")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 
-        implementation("androidx.datastore:datastore-preferences:1.3.0") //
-        // Keep your existing Supabase & kotlinx.serialization dependencies
+    implementation("androidx.datastore:datastore-preferences:1.3.0") //
+    // Keep your existing Supabase & kotlinx.serialization dependencies
 
     // For location
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     implementation(libs.androidx.room.runtime) //
     implementation(libs.androidx.room.ktx) //
