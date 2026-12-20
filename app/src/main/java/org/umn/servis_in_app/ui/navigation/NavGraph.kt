@@ -262,13 +262,17 @@ fun AppNavGraph(navController: NavHostController) {
                         navController.popBackStack()
                     },
                     onOrderClick = { paymentMethod, total ->
-                        // We will insert the booking into Supabase here
-                        // after the user confirms payment.
+                        navController.navigate(Screen.Order.route) {
+                            // Remove Booking, OrderDetail, and Payment from the back stack
+                            popUpTo(Screen.Home.route) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
         }
-
 
         composable(route = Screen.WorkerLogin.route) {
             WorkerLoginScreen(
