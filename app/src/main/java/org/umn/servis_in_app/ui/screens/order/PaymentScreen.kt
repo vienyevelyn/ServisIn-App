@@ -1,5 +1,6 @@
 package org.umn.servis_in_app.ui.screens.order
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -23,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,12 +36,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
 import org.umn.servis_in_app.data.model.BookingDraft
 import org.umn.servis_in_app.data.model.PaymentInfo
+import org.umn.servis_in_app.data.repository.PromoCodeRepository
 import org.umn.servis_in_app.ui.components.AppButton
 import org.umn.servis_in_app.ui.components.TitlePage
 import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.mainGradientBrush
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.withTimeout
 
 @Composable
 fun PaymentScreen(
@@ -55,9 +65,30 @@ fun PaymentScreen(
         mutableStateOf("")
     }
 
+    var promoDiscount by remember {
+        mutableStateOf(0L)
+    }
+
+    var promoMessage by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    var isPromoApplied by remember {
+        mutableStateOf(false)
+    }
+
+    var isApplyingPromo by remember {
+        mutableStateOf(false)
+    }
+
     val totalPrice = booking.negotiatedFare
-    val promoDiscount = 0L // Will be calculated when promo validation is implemented.
     val discountedPrice = (totalPrice - promoDiscount).coerceAtLeast(0L)
+
+    val promoRepository = remember {
+        PromoCodeRepository()
+    }
+
+    val coroutineScope = rememberCoroutineScope()
 
     Box(
         modifier = Modifier
@@ -67,7 +98,9 @@ fun PaymentScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 48.dp, start = 20.dp, end = 20.dp, bottom = 20.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
         ) {
             TitlePage(
                 title = "Payment",
@@ -154,7 +187,7 @@ fun PaymentScreen(
 
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = "Promo Code",
@@ -179,7 +212,11 @@ fun PaymentScreen(
                     ) {
                         androidx.compose.material3.TextField(
                             value = promoCode,
-                            onValueChange = { promoCode = it },
+                            onValueChange = {
+                                promoCode = it
+                                promoDiscount = 0L
+                                isPromoApplied = false
+                                promoMessage = null },
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(MaterialTheme.shapes.small),
@@ -203,8 +240,77 @@ fun PaymentScreen(
 
                         Button(
                             onClick = {
-                                // Promo validation will be implemented later.
+                                val enteredCode = promoCode.trim().uppercase()
+
+                                if (enteredCode.isBlank()) {
+                                    promoMessage = "Please enter a promo code."
+                                    promoDiscount = 0L
+                                    isPromoApplied = false
+                                }
+                                else {
+                                    coroutineScope.launch {
+                                        isApplyingPromo = true
+                                        promoMessage = null
+
+                                        try {
+                                            Log.d("PromoCode", "Checking code: $enteredCode")
+
+                                            val promo = withTimeout(10000L) {
+                                                promoRepository.getPromoCode(enteredCode)
+                                            }
+
+                                            Log.d("PromoCode", "Supabase response: $promo")
+
+                                            when {
+                                                promo == null -> {
+                                                    promoDiscount = 0L
+                                                    isPromoApplied = false
+                                                    promoMessage = "Invalid promo code."
+                                                }
+
+                                                promo.expiredDate != null &&
+                                                        runCatching {
+                                                            LocalDateTime.parse(
+                                                                promo.expiredDate,
+                                                                DateTimeFormatter.ISO_LOCAL_DATE_TIME
+                                                            ).isBefore(LocalDateTime.now())
+                                                        }.getOrElse { true } -> {
+                                                    promoDiscount = 0L
+                                                    isPromoApplied = false
+                                                    promoMessage = "This promo code has expired."
+                                                }
+
+                                                else -> {
+                                                    promoDiscount =
+                                                        (totalPrice * promo.discount.toLong()) / 100L
+
+                                                    isPromoApplied = true
+                                                    promoMessage =
+                                                        "${promo.name} applied! ${promo.discount}% discount."
+                                                }
+                                            }
+
+                                        } catch (e: TimeoutCancellationException) {
+                                            Log.e("PromoCode", "Promo request timed out", e)
+
+                                            promoDiscount = 0L
+                                            isPromoApplied = false
+                                            promoMessage = "Request timed out. Please try again."
+
+                                        } catch (e: Exception) {
+                                            Log.e("PromoCode", "Promo request failed", e)
+
+                                            promoDiscount = 0L
+                                            isPromoApplied = false
+                                            promoMessage = "Error: ${e.message}"
+
+                                        } finally {
+                                            isApplyingPromo = false
+                                        }
+                                    }
+                                }
                             },
+                            enabled = !isApplyingPromo,
                             shape = MaterialTheme.shapes.small,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -213,11 +319,26 @@ fun PaymentScreen(
                             modifier = Modifier.height(52.dp)
                         ) {
                             Text(
-                                text = "Apply",
+                                text = if (isApplyingPromo) "Checking..." else "Apply",
                                 style = MaterialTheme.typography.labelSmall
                             )
                         }
                     }
+                }
+
+                promoMessage?.let { message ->
+                    Text(
+                        text = message,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        color = if (isPromoApplied) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(15.dp))
