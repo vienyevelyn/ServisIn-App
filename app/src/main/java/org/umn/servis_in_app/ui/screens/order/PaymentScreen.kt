@@ -1,5 +1,6 @@
 package org.umn.servis_in_app.ui.screens.order
 
+import android.net.Uri
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,30 +34,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import org.umn.servis_in_app.data.model.BookingDraft
-import org.umn.servis_in_app.data.model.PaymentInfo
 import org.umn.servis_in_app.data.repository.PromoCodeRepository
-import org.umn.servis_in_app.ui.components.AppButton
 import org.umn.servis_in_app.ui.components.TitlePage
-import org.umn.servis_in_app.ui.theme.Servis_In_AppTheme
 import org.umn.servis_in_app.ui.theme.mainGradientBrush
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.withTimeout
+import org.umn.servis_in_app.ui.components.InsertBooking
+import org.umn.servis_in_app.ui.viewModel.BookingViewModel
+import java.time.LocalDate
 
 @Composable
 fun PaymentScreen(
     booking: BookingDraft,
     onBackClick: () -> Unit = {},
-    onOrderClick: (String, Long) -> Unit
+    onOrderClick: (String, Long) -> Unit,
+    viewModel: BookingViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+
+    val isSubmitting by viewModel.isSubmittingBooking.collectAsState()
+    val submissionError by viewModel.bookingSubmissionError.collectAsState()
+    val bookingSubmitted by viewModel.bookingSubmitted.collectAsState()
+
     val paymentMethods = listOf("Cash", "QRIS", "Credit")
 
     var selectedMethod by remember {
@@ -63,6 +74,10 @@ fun PaymentScreen(
 
     var promoCode by remember {
         mutableStateOf("")
+    }
+
+    var appliedPromoId by remember {
+        mutableStateOf<Int?>(null)
     }
 
     var promoDiscount by remember {
@@ -83,6 +98,12 @@ fun PaymentScreen(
 
     val totalPrice = booking.negotiatedFare
     val discountedPrice = (totalPrice - promoDiscount).coerceAtLeast(0L)
+
+    LaunchedEffect(bookingSubmitted) {
+        if (bookingSubmitted) {
+            onOrderClick(selectedMethod, discountedPrice)
+        }
+    }
 
     val promoRepository = remember {
         PromoCodeRepository()
@@ -187,7 +208,7 @@ fun PaymentScreen(
 
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+//                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = "Promo Code",
@@ -214,9 +235,11 @@ fun PaymentScreen(
                             value = promoCode,
                             onValueChange = {
                                 promoCode = it
+                                appliedPromoId = null
                                 promoDiscount = 0L
                                 isPromoApplied = false
-                                promoMessage = null },
+                                promoMessage = null
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(MaterialTheme.shapes.small),
@@ -263,6 +286,7 @@ fun PaymentScreen(
 
                                             when {
                                                 promo == null -> {
+                                                    appliedPromoId = null
                                                     promoDiscount = 0L
                                                     isPromoApplied = false
                                                     promoMessage = "Invalid promo code."
@@ -275,6 +299,7 @@ fun PaymentScreen(
                                                                 DateTimeFormatter.ISO_LOCAL_DATE_TIME
                                                             ).isBefore(LocalDateTime.now())
                                                         }.getOrElse { true } -> {
+                                                    appliedPromoId = null
                                                     promoDiscount = 0L
                                                     isPromoApplied = false
                                                     promoMessage = "This promo code has expired."
@@ -283,7 +308,7 @@ fun PaymentScreen(
                                                 else -> {
                                                     promoDiscount =
                                                         (totalPrice * promo.discount.toLong()) / 100L
-
+                                                    appliedPromoId = promo.promoId
                                                     isPromoApplied = true
                                                     promoMessage =
                                                         "${promo.name} applied! ${promo.discount}% discount."
@@ -388,14 +413,39 @@ fun PaymentScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            AppButton(
-                text = "Bayar Sekarang",
+            submissionError?.let { error ->
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                )
+            }
+
+            InsertBooking(
+                text = if (isSubmitting) "Processing..." else "Bayar Sekarang",
                 onClick = {
-                    onOrderClick(
-                        selectedMethod,
-                        discountedPrice
-                    )
-                }
+                    if (!isSubmitting) {
+                        viewModel.submitBooking(
+                            context = context,
+                            workerId = booking.workerId,
+                            bookingDate = LocalDate.parse(booking.bookingDate),
+                            startTime = booking.startTime,
+                            durationHours = booking.durationHours,
+                            negotiatedFare = booking.negotiatedFare,
+                            paymentMethod = selectedMethod,
+                            finalAmount = discountedPrice,
+                            promoId = if (isPromoApplied) appliedPromoId else null,
+                            address = booking.address,
+                            latitude = booking.latitude,
+                            longitude = booking.longitude,
+                            photoUri = booking.photoUri?.let { Uri.parse(it) }
+                        )
+                    }
+                },
+                enabled = !isSubmitting
             )
         }
     }

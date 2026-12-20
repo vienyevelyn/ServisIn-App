@@ -2,6 +2,7 @@ package org.umn.servis_in_app.ui.viewModel
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jan.supabase.gotrue.auth
@@ -184,6 +185,7 @@ class BookingViewModel : ViewModel() {
     private val _bookingSubmitted = MutableStateFlow(false)
     val bookingSubmitted = _bookingSubmitted.asStateFlow()
 
+
     fun submitBooking(
         context: Context,
         workerId: Int,
@@ -192,54 +194,45 @@ class BookingViewModel : ViewModel() {
         durationHours: Int,
         negotiatedFare: Long,
         paymentMethod: String,
+        finalAmount: Long,
+        promoId: Int?,
         address: String,
         latitude: Double?,
         longitude: Double?,
         photoUri: Uri? = null
     ) {
         viewModelScope.launch {
-
             _isSubmittingBooking.value = true
             _bookingSubmissionError.value = null
             _bookingSubmitted.value = false
 
             try {
-                // get user
-                val userId = SupabaseModule.client.auth
-                    .currentUserOrNull()?.id
-                    ?: throw Exception(
-                        "Please log in before making a booking."
-                    )
+                val userId = SupabaseModule.client.auth.currentUserOrNull()?.id
+                    ?: throw Exception("Please log in before making a booking.")
 
-                // validate or requirements
                 require(durationHours in 1..4) {
                     "Invalid booking duration."
                 }
-
                 require(negotiatedFare >= 0L) {
                     "Booking price cannot be negative."
                 }
-
+                require(finalAmount >= 0L && finalAmount <= negotiatedFare) {
+                    "Invalid final payment amount."
+                }
                 require(paymentMethod in listOf("Credit", "Cash", "QRIS")) {
                     "Invalid payment method."
                 }
-
                 require(address.isNotBlank()) {
                     "Please select a service address."
                 }
-
                 require((latitude == null) == (longitude == null)) {
                     "Invalid location."
                 }
 
                 val start = LocalTime.parse(startTime)
                 val end = start.plusHours(durationHours.toLong())
+                val endTime = end.format(DateTimeFormatter.ofPattern("HH:mm:ss"))
 
-                val formatter =
-                    DateTimeFormatter.ofPattern("HH:mm:ss")
-                val endTime = end.format(formatter)
-
-                // prepare to pass all info
                 val booking = BookingInsertDto(
                     bookingDate = bookingDate.toString(),
                     startTime = startTime,
@@ -253,13 +246,16 @@ class BookingViewModel : ViewModel() {
                     longitude = longitude
                 )
 
-                // insert booking and take booking_id
+                // STEP 1: Insert booking
                 val bookingId = bookingRepository
                     .insertBooking(booking)
                     .getOrThrow()
 
-                // upload optional photo
+                Log.d("BookingSubmit", "Booking inserted: $bookingId")
+
+                // STEP 2: Upload optional photo
                 if (photoUri != null) {
+                    Log.d("BookingSubmit", "Starting photo upload")
 
                     val imageBytes = readPhotoBytes(
                         context.applicationContext,
@@ -278,40 +274,52 @@ class BookingViewModel : ViewModel() {
                         imageBytes = imageBytes
                     )
 
-                    // update booking photo column
+                    Log.d("BookingSubmit", "Photo uploaded: $photoPath")
+
+                    // STEP 3: Update booking photo path
                     bookingRepository.updateBookingPhoto(
                         bookingId = bookingId,
                         photoPath = photoPath
                     )
+
+                    Log.d("BookingSubmit", "Booking photo path updated")
                 }
 
-                // transaction
+                // STEP 4: Insert transaction
                 val transaction = TransactionInsertDto(
-                    amount = negotiatedFare.toDouble(),
+                    amount = finalAmount.toDouble(),
                     paymentMethod = paymentMethod,
                     bookingId = bookingId,
-                    promoId = null
+                    promoId = promoId
                 )
 
-                // Insert transaction
+                Log.d("BookingSubmit", "Starting transaction insert")
+
                 bookingRepository
                     .insertTransaction(transaction)
                     .getOrThrow()
 
-                // Everything succeeded
+                Log.d("BookingSubmit", "Transaction inserted successfully")
+
+                // STEP 5: Everything succeeded
                 _bookingSubmitted.value = true
 
             } catch (e: Exception) {
+                Log.e(
+                    "BookingSubmit",
+                    "Booking submission failed",
+                    e
+                )
 
                 _bookingSubmissionError.value =
                     e.message ?: "Failed to submit booking."
 
             } finally {
-
                 _isSubmittingBooking.value = false
             }
         }
     }
+
 
     suspend fun readPhotoBytes(
         context: Context,
