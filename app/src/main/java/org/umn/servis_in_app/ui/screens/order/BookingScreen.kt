@@ -39,6 +39,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -76,6 +77,7 @@ import org.umn.servis_in_app.ui.viewModel.BookingViewModel
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -135,7 +137,18 @@ fun BookingScreen(
     }
 
     val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = selectedDateMillis
+        initialSelectedDateMillis = selectedDateMillis,
+        selectableDates = object : SelectableDates {
+
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                return utcTimeMillis >= todayMillis
+            }
+
+            override fun isSelectableYear(year: Int): Boolean {
+                val currentYear = LocalDate.now().year
+                return year >= currentYear
+            }
+        }
     )
 
     LaunchedEffect(showDatePicker, selectedDateMillis) {
@@ -495,13 +508,21 @@ fun BookingScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 timeSlots.forEach { slot ->
+
+                                    val isToday = selectedLocalDate == LocalDate.now()
+
+                                    val isPastTime = isToday && runCatching {
+                                        !LocalTime.parse(slot.startTime).isAfter(LocalTime.now())
+                                    }.getOrDefault(false)
+
                                     BookingTimeBadge(
                                         text = slot.startTime,
                                         modifier = Modifier.width(75.dp),
                                         isSelected = selectedStartTime == slot.startTime,
-                                        isEnabled = slot.isAvailable,
+                                        isEnabled = slot.isAvailable && !isPastTime,
                                         onClick = {
                                             selectedStartTime = slot.startTime
+                                            bookingInputError = null
                                         }
                                     )
                                 }
@@ -910,12 +931,21 @@ fun BookingScreen(
                 text = "Pesan Sekarang",
                 enabled = true,
                 onClick = {
-
                     val durationHours = selectedDuration
                         ?.substringBefore(" ")
                         ?.toIntOrNull()
 
                     when {
+                        selectedLocalDate.isBefore(LocalDate.now()) -> {
+                            bookingInputError = "You cannot book a date in the past."
+                        }
+                        selectedStartTime != null &&
+                                selectedLocalDate == LocalDate.now() &&
+                                runCatching {
+                                    !LocalTime.parse(selectedStartTime!!).isAfter(LocalTime.now())
+                                }.getOrDefault(false) -> {
+                            bookingInputError = "You cannot book a time that has already passed."
+                        }
 
                         selectedStartTime == null -> {
                             bookingInputError =
