@@ -23,7 +23,7 @@ import org.umn.servis_in_project.data.local.entity.WorkerConverters
         CachedOrderEntity::class,
         PendingBookingEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(WorkerConverters::class)

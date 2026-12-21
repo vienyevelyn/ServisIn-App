@@ -138,7 +138,7 @@ class BookingViewModel : ViewModel() {
     private val _isLoadingHourlyPay = MutableStateFlow(false)
     val isLoadingHourlyPay = _isLoadingHourlyPay.asStateFlow()
 
-    fun loadWorkerHourlyPay(workerId: Int) {
+    fun loadWorkerHourlyPay(workerId: Int, context: Context? = null) {
         viewModelScope.launch {
             _isLoadingHourlyPay.value = true
             _hourlyPayError.value = null
@@ -147,10 +147,31 @@ class BookingViewModel : ViewModel() {
                 bookingRepository.getWorkerHourlyPay(workerId)
                     .onSuccess { pay ->
                         _workerHourlyPay.value = pay
+                        if (context != null) {
+                            withContext(Dispatchers.IO) {
+                                ServisInDatabase.getInstance(context.applicationContext)
+                                    .workerCacheDao()
+                                    .updateHourlyPay(workerId, pay)
+                            }
+                        }
                     }
                     .onFailure { exception ->
-                        _hourlyPayError.value = exception.message
-                        println("Hourly pay error: ${exception.stackTraceToString()}")
+                        if (isNetworkError(exception)) {
+                            val cachedPay = if (context != null) {
+                                withContext(Dispatchers.IO) {
+                                    ServisInDatabase.getInstance(context.applicationContext)
+                                        .workerCacheDao()
+                                        .getWorkerById(workerId)
+                                        ?.hourlyPay
+                                }
+                            } else {
+                                null
+                            }
+                            _workerHourlyPay.value = cachedPay ?: 0.0
+                        } else {
+                            _hourlyPayError.value = exception.message
+                            println("Hourly pay error: ${exception.stackTraceToString()}")
+                        }
                     }
             } finally {
                 _isLoadingHourlyPay.value = false

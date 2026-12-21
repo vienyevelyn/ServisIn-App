@@ -19,6 +19,20 @@ interface WorkerCacheDao {
     @Query("SELECT * FROM worker_cards WHERE workerId = :workerId LIMIT 1")
     suspend fun getWorkerById(workerId: Int): WorkerCacheEntity?
 
+    @Query("SELECT * FROM worker_cards")
+    suspend fun getAllOnce(): List<WorkerCacheEntity>
+
+    @Query("UPDATE worker_cards SET hourlyPay = :hourlyPay WHERE workerId = :workerId")
+    suspend fun updateHourlyPay(workerId: Int, hourlyPay: Double)
+
+    @Query("UPDATE worker_cards SET hourlyPay = :hourlyPay, description = :description, workExperience = :workExperience WHERE workerId = :workerId")
+    suspend fun updateWorkerDetails(
+        workerId: Int,
+        hourlyPay: Double,
+        description: String?,
+        workExperience: Int?
+    )
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<WorkerCacheEntity>)
 

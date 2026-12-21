@@ -209,8 +209,9 @@
         val hourlyPayError by bookingViewModel.hourlyPayError
             .collectAsStateWithLifecycle()
 
+        val hourlyPayContext = LocalContext.current
         LaunchedEffect(workerId) {
-            bookingViewModel.loadWorkerHourlyPay(workerId)
+            bookingViewModel.loadWorkerHourlyPay(workerId, hourlyPayContext)
         }
 
         val recommendedFare = workerHourlyPay?.let { hourlyPay ->

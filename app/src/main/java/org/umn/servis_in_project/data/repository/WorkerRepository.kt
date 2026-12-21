@@ -102,6 +102,8 @@ class WorkerRepository(
                 )
                 .decodeList<NearbyWorkerRpcDto>()
 
+            val existingById = workerCacheDao.getAllOnce().associateBy { it.workerId }
+
             val entities = rows.map { dto ->
 
                 val skills = dto.skills.ifEmpty {
@@ -113,6 +115,7 @@ class WorkerRepository(
                     }
                 }
 
+                val existing = existingById[dto.workerId]
                 WorkerCacheEntity(
                     workerId = dto.workerId,
                     categoryId = dto.categoryId,
@@ -122,7 +125,10 @@ class WorkerRepository(
                     skillsCsv = skills.joinToString("|"),
                     rating = dto.rating,
                     areasCsv = dto.areaNames.joinToString("|"),
-                    pictureUrl = dto.picture
+                    pictureUrl = dto.picture,
+                    hourlyPay = existing?.hourlyPay,
+                    description = existing?.description,
+                    workExperience = dto.workExperience.toInt().takeIf { it > 0 } ?: existing?.workExperience
                 )
             }
 
@@ -184,7 +190,14 @@ class WorkerRepository(
                     }
                     .decodeSingle<WorkerProfileDto>()
 
-                Result.success(worker.toWorkerDetail())
+                val detail = worker.toWorkerDetail()
+                workerCacheDao.updateWorkerDetails(
+                    workerId = workerId,
+                    hourlyPay = detail.hourlyPay,
+                    description = detail.description.ifBlank { null },
+                    workExperience = detail.workExperience
+                )
+                Result.success(detail)
 
             } catch (ce: CancellationException) {
                 throw ce
@@ -197,6 +210,26 @@ class WorkerRepository(
                 }
             }
         }
+
+    suspend fun prefetchAllWorkerDetails(): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val profiles = supabase
+                .from("workerProfile")
+                .select(
+                    columns = Columns.raw("worker_id, hourly_pay, description, work_experience")
+                )
+                .decodeList<WorkerProfileDto>()
+
+            profiles.forEach { profile ->
+                workerCacheDao.updateWorkerDetails(
+                    workerId = profile.workerId,
+                    hourlyPay = profile.hourlyPay ?: 0.0,
+                    description = profile.description?.takeIf { it.isNotBlank() },
+                    workExperience = profile.workExperience
+                )
+            }
+        }
+    }
 
 
     // --------------------------------------------------
@@ -232,14 +265,14 @@ class WorkerRepository(
         return WorkerDetail(
             id = workerId.toString(),
             name = name,
-            hourlyPay = 0.0,
+            hourlyPay = hourlyPay ?: 0.0,
             rating = rating.toDouble(),
-            description = "",
-            skills = skillsCsv.split(",")
+            description = description ?: "",
+            skills = skillsCsv.split("|")
                 .map { it.trim() }
                 .filter { it.isNotEmpty() },
             photoUrl = pictureUrl,
-            workExperience = null
+            workExperience = workExperience
         )
     }
 

@@ -11,5 +11,8 @@ data class WorkerCacheEntity(
     val skillsCsv: String,
     val rating: Float,
     val areasCsv: String = "",
-    val pictureUrl: String? = null
+    val pictureUrl: String? = null,
+    val hourlyPay: Double? = null,
+    val description: String? = null,
+    val workExperience: Int? = null
 )
