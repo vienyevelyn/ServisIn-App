@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,16 +69,17 @@ data class WorkerUiItem(
     val skills: List<String>,
     val rating: Float,
     val categoryId: Int? = null,
+    val areaNames: List<String> = emptyList(),
     @DrawableRes val pictureRes: Int? = null
 )
 
 private val sampleWorkers = listOf(
-    WorkerUiItem(1, "Budi Santoso", listOf("Cuci AC", "Isi Freon", "Bongkar Pasang"), 4.8f),
-    WorkerUiItem(2, "Rina Wijaya", listOf("Deep Clean", "Sanitasi"), 4.5f),
-    WorkerUiItem(3, "Agus Pratama", listOf("Kelistrikan", "Panel MCB", "Lampu"), 5.0f),
-    WorkerUiItem(4, "Dian Kusuma", listOf("Pipa Bocor", "Kran & Wastafel"), 4.2f),
-    WorkerUiItem(5, "Hendra Saputra", listOf("Renovasi", "Keramik", "Cat Dinding"), 4.9f),
-    WorkerUiItem(6, "Siti Nurhaliza", listOf("Kulkas", "Mesin Cuci"), 4.0f)
+    WorkerUiItem(1, "Budi Santoso", listOf("Cuci AC", "Isi Freon", "Bongkar Pasang"), 4.8f, areaNames = listOf("Kota Tangerang Selatan")),
+    WorkerUiItem(2, "Rina Wijaya", listOf("Deep Clean", "Sanitasi"), 4.5f, areaNames = listOf("Kota Tangerang")),
+    WorkerUiItem(3, "Agus Pratama", listOf("Kelistrikan", "Panel MCB", "Lampu"), 5.0f, areaNames = listOf("Kabupaten Tangerang")),
+    WorkerUiItem(4, "Dian Kusuma", listOf("Pipa Bocor", "Kran & Wastafel"), 4.2f, areaNames = listOf("Kota Tangerang Selatan")),
+    WorkerUiItem(5, "Hendra Saputra", listOf("Renovasi", "Keramik", "Cat Dinding"), 4.9f, areaNames = listOf("Jakarta Selatan")),
+    WorkerUiItem(6, "Siti Nurhaliza", listOf("Kulkas", "Mesin Cuci"), 4.0f, areaNames = listOf("Kota Tangerang"))
 )
 
 private val StarGold = Color(0xFFFFB300)
@@ -87,16 +89,18 @@ private val StarEmpty = Color(0xFFBDBDBD)
 fun WorkerRoute(
     categoryId: Int?,
     onBackClick: () -> Unit = {},
-    onWorkerClick: (WorkerUiItem) -> Unit = {},
-    viewModel: WorkerViewModel = viewModel(
-        key = "workers_${categoryId ?: -1}",
-        factory = WorkerViewModel.factory(categoryId)
-    )
+    onWorkerClick: (WorkerUiItem) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val viewModel: WorkerViewModel = viewModel(
+        key = "workers_${categoryId ?: -1}",
+        factory = WorkerViewModel.factory(context, categoryId)
+    )
     val uiState by viewModel.uiState.collectAsState()
 
     WorkerScreen(
         workers = uiState.workers,
+        areaLabel = uiState.activeAreaLabel,
         searchQuery = uiState.searchQuery,
         isLoading = uiState.isLoading,
         errorMessage = uiState.errorMessage,
@@ -110,6 +114,7 @@ fun WorkerRoute(
 @Composable
 fun WorkerScreen(
     workers: List<WorkerUiItem> = emptyList(),
+    areaLabel: String? = null,
     searchQuery: String = "",
     isLoading: Boolean = false,
     errorMessage: String? = null,
@@ -125,10 +130,13 @@ fun WorkerScreen(
         } else {
             workers.filter { worker ->
                 worker.name.contains(query, ignoreCase = true) ||
-                        worker.skills.any { it.contains(query, ignoreCase = true) }
+                        worker.skills.any { it.contains(query, ignoreCase = true) } ||
+                        worker.areaNames.any { it.contains(query, ignoreCase = true) }
             }
         }
     }
+
+    val isOfflineCacheBanner = errorMessage == "MODE_OFFLINE"
 
     Box(
         modifier = Modifier
@@ -155,7 +163,11 @@ fun WorkerScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "People Near You",
+                text = if (areaLabel.isNullOrBlank()) {
+                    "People Near You"
+                } else {
+                    "People Near You · $areaLabel"
+                },
                 style = MaterialTheme.typography.labelMedium.copy(
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -164,7 +176,7 @@ fun WorkerScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             when {
-                isLoading -> {
+                isLoading && displayedWorkers.isEmpty() -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -175,7 +187,7 @@ fun WorkerScreen(
                     }
                 }
 
-                errorMessage != null -> {
+                errorMessage != null && !isOfflineCacheBanner && displayedWorkers.isEmpty() -> {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -211,7 +223,7 @@ fun WorkerScreen(
                     ) {
                         Text(
                             text = if (searchQuery.isBlank()) {
-                                "Belum ada worker tersedia."
+                                "Belum ada worker tersedia di area Anda."
                             } else {
                                 "Worker \"$searchQuery\" tidak ditemukan."
                             },
@@ -223,6 +235,16 @@ fun WorkerScreen(
                 }
 
                 else -> {
+                    if (isOfflineCacheBanner) {
+                        Text(
+                            text = "Mode offline — menampilkan data tersimpan",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.secondary
+                            ),
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
@@ -489,6 +511,7 @@ fun WorkerScreenPreview() {
         var query by remember { mutableStateOf("") }
         WorkerScreen(
             workers = sampleWorkers,
+            areaLabel = "Kota Tangerang Selatan",
             searchQuery = query,
             onSearchQueryChange = { query = it }
         )

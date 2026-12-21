@@ -71,28 +71,28 @@ fun ActiveJobCard(
             ) {
                 Text(
                     text = priceText,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
 
-                Button(
-                    onClick = onRouteClick,
-                    shape = MaterialTheme.shapes.small,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    contentPadding = PaddingValues(vertical = 10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = routeButtonText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1
-                    )
-                }
+//                Button(
+//                    onClick = onRouteClick,
+//                    shape = MaterialTheme.shapes.small,
+//                    colors = ButtonDefaults.buttonColors(
+//                        containerColor = MaterialTheme.colorScheme.primary,
+//                        contentColor = MaterialTheme.colorScheme.onPrimary
+//                    ),
+//                    contentPadding = PaddingValues(vertical = 10.dp),
+//                    modifier = Modifier.fillMaxWidth()
+//                ) {
+//                    Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+//                    Spacer(modifier = Modifier.width(6.dp))
+//                    Text(
+//                        text = routeButtonText,
+//                        style = MaterialTheme.typography.bodyMedium,
+//                        maxLines = 1
+//                    )
+//                }
             }
         }
     }

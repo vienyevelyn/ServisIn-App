@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     kotlin("plugin.serialization") version "1.9.0"
+    alias(libs.plugins.ksp) //
 }
 
 android {
@@ -86,4 +87,10 @@ dependencies {
     // For location
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+
+    implementation(libs.androidx.room.runtime) //
+    implementation(libs.androidx.room.ktx) //
+    ksp(libs.androidx.room.compiler) //
+
+    implementation(libs.androidx.work.runtime.ktx) //
 }

@@ -53,17 +53,18 @@ import org.umn.servis_in_project.ui.theme.Servis_In_ProjectTheme
 import org.umn.servis_in_project.ui.theme.mainGradientBrush
 import org.umn.servis_in_project.viewmodel.Home.HomeUiState
 import org.umn.servis_in_project.viewmodel.Home.HomeViewModel
-
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun HomeRoute(
-    viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory()),
     onNavigateToCategory: () -> Unit = {},
     onNavigateToWorkersByCategory: (Int?) -> Unit = {},
     onNavigateToLocation: () -> Unit = {},
     onNavigateToOrder: () -> Unit = {},
-    onNavigateToLogin: () -> Unit = {}
+    onNavigateToLogin: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(context))
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(Unit) {

@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import org.umn.servis_in_project.data.UserSessionStore
 import org.umn.servis_in_project.data.repository.AuthRepository
 
 class LoginViewModel(
@@ -29,7 +30,11 @@ class LoginViewModel(
         )
     }
 
-    fun login(onSuccess: () -> Unit = {}) {
+    fun login(
+        onBeforeSignIn: () -> Unit = {},
+        onVerificationFinished: (authenticated: Boolean) -> Unit = {},
+        onSuccess: () -> Unit = {}
+    ) {
         if (uiState.isLoading) return
 
         val email = uiState.identifier.trim()
@@ -49,17 +54,34 @@ class LoginViewModel(
 
         viewModelScope.launch {
             uiState = uiState.copy(isLoading = true, errorMessage = null)
-            authRepository.signIn(email = email, password = password)
-                .onSuccess {
+            onBeforeSignIn()
+
+            val signInResult = authRepository.signIn(email = email, password = password)
+            signInResult.fold(
+                onSuccess = { profile ->
+                    if (profile.userRole.equals("worker", ignoreCase = true)) {
+                        authRepository.signOut()
+                        UserSessionStore.clear()
+                        onVerificationFinished(false)
+                        uiState = uiState.copy(
+                            isLoading = false,
+                            errorMessage = "Akun worker harus masuk lewat Worker Login"
+                        )
+                        return@launch
+                    }
+
+                    onVerificationFinished(true)
                     uiState = uiState.copy(isLoading = false)
                     onSuccess()
-                }
-                .onFailure { throwable ->
+                },
+                onFailure = { throwable ->
+                    onVerificationFinished(false)
                     uiState = uiState.copy(
                         isLoading = false,
                         errorMessage = throwable.message ?: "Email atau password salah"
                     )
                 }
+            )
         }
     }
 

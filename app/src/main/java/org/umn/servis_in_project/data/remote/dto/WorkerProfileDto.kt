@@ -2,7 +2,10 @@ package org.umn.servis_in_project.data.remote.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-
+import org.umn.servis_in_project.data.remote.dto.BookingScheduleDto
+import org.umn.servis_in_project.data.remote.dto.WorkerAreaJoinDto
+import org.umn.servis_in_project.data.remote.dto.WorkerProfileDto
+import org.umn.servis_in_project.data.remote.dto.UserProfileDto
 @Serializable
 data class WorkerProfileDto(
     @SerialName("worker_id") val workerId: Int,

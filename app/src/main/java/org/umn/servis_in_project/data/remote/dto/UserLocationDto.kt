@@ -11,4 +11,5 @@ data class UserLocationDto(
     val longitude: Double,
     val address: String,
     val name: String,
+    @SerialName("detail") val detail: String? = null
 )
