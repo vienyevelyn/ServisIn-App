@@ -35,10 +35,6 @@ class WorkerRepository(
     private val supabase: SupabaseClient = SupabaseModule.client
 ) {
 
-    // --------------------------------------------------
-    // 1. OBSERVE WORKERS FROM ROOM CACHE
-    // --------------------------------------------------
-
     fun observeWorkers(categoryId: Int?): Flow<List<WorkerCardModel>> {
 
         val sourceFlow = if (categoryId == null) {
@@ -68,11 +64,6 @@ class WorkerRepository(
             }
             .flowOn(Dispatchers.Default)
     }
-
-
-    // --------------------------------------------------
-    // 2. REFRESH WORKERS USING SUPABASE RPC
-    // --------------------------------------------------
 
     suspend fun refreshWorkers(
         categoryId: Int?,
@@ -147,11 +138,6 @@ class WorkerRepository(
             Result.failure(e)
         }
     }
-
-
-    // --------------------------------------------------
-    // 3. GET INDIVIDUAL WORKER PROFILE FROM SUPABASE
-    // --------------------------------------------------
 
     suspend fun getWorkerById(workerId: Int): Result<WorkerDetail> =
         withContext(Dispatchers.IO) {
@@ -231,36 +217,20 @@ class WorkerRepository(
         }
     }
 
-
-    // --------------------------------------------------
-    // 4. CONVERT SUPABASE DTO INTO WORKER DETAIL
-    // --------------------------------------------------
-
-
     private fun WorkerProfileDto.toWorkerDetail(): WorkerDetail {
         return WorkerDetail(
             id = workerId.toString(),
-
             name = userProfile?.name
                 ?.takeIf { it.isNotBlank() }
                 ?: "Worker #$workerId",
-
             hourlyPay = hourlyPay ?: 0.0,
-
             rating = rating.toDouble(),
-
             description = description ?: "",
-
-            skills = workerSkills
-                .mapNotNull { it.skill?.name }
-                .distinct(),
-
+            skills = workerSkills.mapNotNull { it.skill?.name }.distinct(),
             photoUrl = userProfile?.picture,
-
             workExperience = workExperience
         )
     }
-
     private fun WorkerCacheEntity.toWorkerDetail(): WorkerDetail {
         return WorkerDetail(
             id = workerId.toString(),
@@ -275,5 +245,4 @@ class WorkerRepository(
             workExperience = workExperience
         )
     }
-
 }

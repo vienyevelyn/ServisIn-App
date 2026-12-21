@@ -75,11 +75,20 @@ class BookingSyncWorker(
             if (queued.isEmpty()) return@withContext true
 
             val bookingRepository = BookingRepository(SupabaseModule.client)
+            runCatching { SupabaseModule.client.auth.awaitInitialization() }
             val activeUserId = SupabaseModule.client.auth.currentUserOrNull()?.id
+            if (activeUserId == null) {
+                Log.w(TAG, "No authenticated Supabase session; deferring booking sync")
+                return@withContext false
+            }
 
             var allProcessed = true
 
             for (item in queued) {
+                if (item.userId != activeUserId) {
+                    Log.d(TAG, "Skipping queued booking ${item.localId} for different user ${item.userId}")
+                    continue
+                }
                 try {
                     val date = LocalDate.parse(item.bookingDate)
                     val slotStart = LocalTime.parse(item.startTime.take(8))

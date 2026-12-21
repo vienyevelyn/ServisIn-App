@@ -237,7 +237,7 @@
         val error by bookingViewModel.error.collectAsState()
 
         LaunchedEffect(Unit) {
-            bookingViewModel.loadLocations()
+            bookingViewModel.loadLocations(hourlyPayContext)
         }
 
         val searchResult by bookingViewModel.searchResult.collectAsState()

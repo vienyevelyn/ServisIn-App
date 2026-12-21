@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import org.umn.servis_in_project.data.local.ServisInDatabase
 import org.umn.servis_in_project.data.repository.AuthRepository
 import org.umn.servis_in_project.data.repository.HomeRepository
+import org.umn.servis_in_project.data.repository.LocationRepository
 import org.umn.servis_in_project.data.repository.OrderRepository
 import org.umn.servis_in_project.data.repository.WorkerRepository
 import org.umn.servis_in_project.di.SupabaseModule
@@ -55,6 +56,7 @@ class WorkerPrefetchWorker(
         workerRepository.prefetchAllWorkerDetails()
 
         if (userId != null) {
+            LocationRepository(db.userLocationDao()).getUserLocations()
             BookingSyncWorker.syncPendingBookings(applicationContext)
             orderRepository.getMyBookingsWithWorkers()
         }

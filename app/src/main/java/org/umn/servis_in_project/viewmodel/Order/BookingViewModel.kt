@@ -70,14 +70,22 @@ class BookingViewModel : ViewModel() {
     val error: StateFlow<String?> =
         _error.asStateFlow()
 
-    // load from supabase
-    fun loadLocations() {
+    // load from supabase (with Room cache fallback)
+    fun loadLocations(context: Context? = null) {
         viewModelScope.launch {
 
             _isLoading.value = true
             _error.value = null
 
-            repository.getUserLocations()
+            val locationRepo = if (context != null) {
+                LocationRepository(
+                    ServisInDatabase.getInstance(context.applicationContext).userLocationDao()
+                )
+            } else {
+                repository
+            }
+
+            locationRepo.getUserLocations()
                 .onSuccess { result ->
                     _locations.value = result
                 }
