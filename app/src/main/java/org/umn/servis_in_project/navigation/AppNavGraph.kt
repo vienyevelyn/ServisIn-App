@@ -174,7 +174,7 @@ fun AppNavGraph(
                 CircularProgressIndicator()
             }
         }
-        
+
 
         composable(route = Screen.Onboarding.route) {
             OnboardingScreen(
