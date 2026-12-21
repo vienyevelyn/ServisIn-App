@@ -145,7 +145,7 @@ fun AppNavGraph(
 
     NavHost(
         navController = navController,
-        startDestination = SESSION_SPLASH_ROUTE,
+        startDestination = Screen.Onboarding.route,
         modifier = modifier
     ) {
         composable(route = SESSION_SPLASH_ROUTE) {

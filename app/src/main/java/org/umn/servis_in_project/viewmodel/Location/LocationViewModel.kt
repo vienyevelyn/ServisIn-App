@@ -148,7 +148,7 @@ class LocationViewModel(
                 latitude = result.latitude,
                 longitude = result.longitude,
                 address = result.displayName,
-                // Never auto-fill locationName; user fills it manually
+
                 searchQuery = result.shortName,
                 searchResults = emptyList(),
                 isLoading = false,
