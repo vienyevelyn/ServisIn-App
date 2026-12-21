@@ -191,7 +191,8 @@
             }
         }
 
-        LaunchedEffect(timeSlots) {
+        LaunchedEffect(timeSlots, isLoadingSlots) {
+            if (isLoadingSlots || timeSlots.isEmpty()) return@LaunchedEffect
             val selected = selectedStartTime ?: return@LaunchedEffect
             val stillAvailable = timeSlots.any { it.startTime == selected && it.isAvailable }
             if (!stillAvailable) {
