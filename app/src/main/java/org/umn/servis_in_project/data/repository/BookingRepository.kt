@@ -96,7 +96,8 @@ class BookingRepository(val supabase: SupabaseClient) {
 
             val bookings = getExistingBookings(workerId, date)
                 .filter {
-                    it.status == "pending" || it.status == "accepted"
+                    it.status.equals("pending", ignoreCase = true) ||
+                        it.status.equals("accepted", ignoreCase = true)
                 }
 
             val slots = mutableListOf<TimeSlot>()
@@ -140,6 +141,26 @@ class BookingRepository(val supabase: SupabaseClient) {
 
             slots.distinctBy { it.startTime }
                 .sortedBy { it.startTime }
+        }
+    }
+
+    suspend fun hasSlotConflict(
+        workerId: Int,
+        date: LocalDate,
+        startTime: String,
+        durationHours: Int
+    ): Boolean {
+        val slotStart = LocalTime.parse(startTime.take(8))
+        val slotEnd = slotStart.plusHours(durationHours.toLong())
+        val bookings = getExistingBookings(workerId, date)
+            .filter {
+                it.status.equals("pending", ignoreCase = true) ||
+                    it.status.equals("accepted", ignoreCase = true)
+            }
+        return bookings.any { booking ->
+            val bookingStart = LocalTime.parse(booking.startTime.take(8))
+            val bookingEnd = LocalTime.parse(booking.endTime.take(8))
+            slotStart.isBefore(bookingEnd) && slotEnd.isAfter(bookingStart)
         }
     }
 

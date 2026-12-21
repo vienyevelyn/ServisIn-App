@@ -78,17 +78,16 @@ fun SignupScreen(
     onNavigateToLogin: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .background(splashGradientBrush),
-        contentAlignment = Alignment.TopStart
+            .background(splashGradientBrush)
+            .statusBarsPadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(top = 64.dp),
+                .padding(top = 24.dp, bottom = 20.dp, start = 20.dp, end = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
@@ -97,14 +96,14 @@ fun SignupScreen(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(40.dp)
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Sign Up",
                 style = typography.headlineLarge.copy(
                     color = MaterialTheme.colorScheme.primary
                 )
             )
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Daftar Untuk Memulai",
                 style = typography.headlineSmall.copy(
@@ -116,8 +115,7 @@ fun SignupScreen(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.76f)
-                .align(Alignment.BottomCenter),
+                .weight(1f),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface
         ) {

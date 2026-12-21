@@ -191,6 +191,14 @@
             }
         }
 
+        LaunchedEffect(timeSlots) {
+            val selected = selectedStartTime ?: return@LaunchedEffect
+            val stillAvailable = timeSlots.any { it.startTime == selected && it.isAvailable }
+            if (!stillAvailable) {
+                selectedStartTime = null
+            }
+        }
+
         // WORKER HOURLY PAY
         val workerHourlyPay by bookingViewModel.workerHourlyPay
             .collectAsStateWithLifecycle()
@@ -950,6 +958,11 @@
                             selectedStartTime == null -> {
                                 bookingInputError =
                                     "Please select a starting time."
+                            }
+
+                            timeSlots.none { it.startTime == selectedStartTime && it.isAvailable } -> {
+                                bookingInputError =
+                                    "This time slot is already booked. Please choose another time."
                             }
 
                             durationHours == null -> {

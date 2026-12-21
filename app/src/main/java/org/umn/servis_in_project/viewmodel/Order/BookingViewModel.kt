@@ -254,6 +254,12 @@ class BookingViewModel : ViewModel() {
                 val end = start.plusHours(durationHours.toLong())
                 val endTime = end.format(DateTimeFormatter.ofPattern("HH:mm:ss"))
 
+                if (bookingRepository.hasSlotConflict(workerId, bookingDate, startTime, durationHours)) {
+                    throw IllegalArgumentException(
+                        "This time slot has already been booked by another user. Please choose another time."
+                    )
+                }
+
                 val booking = BookingInsertDto(
                     bookingDate = bookingDate.toString(),
                     startTime = startTime,
